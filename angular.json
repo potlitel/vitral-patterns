@@ -36,6 +36,7 @@
             ],
             "include": [
               "**/*.spec.ts",
+              "../foundation/src/**/*.spec.ts",
               "../i18n/src/**/*.spec.ts",
               "../ngx-translate/src/**/*.spec.ts"
             ]
@@ -70,6 +71,7 @@
               }
             ],
             "styles": [
+              "projects/patterns/styles/tokens.css",
               "projects/showcase/src/styles.scss"
             ]
           },
@@ -129,6 +131,7 @@
               }
             ],
             "styles": [
+              "projects/patterns/styles/tokens.css",
               "projects/showcase/src/styles.scss"
             ]
           }
@@ -142,6 +145,7 @@
             "compodoc": false,
             "port": 6006,
             "styles": [
+              "projects/patterns/styles/tokens.css",
               "projects/showcase/src/styles.scss"
             ]
           }
@@ -155,6 +159,7 @@
             "compodoc": false,
             "outputDir": "storybook-static",
             "styles": [
+              "projects/patterns/styles/tokens.css",
               "projects/showcase/src/styles.scss"
             ]
           }

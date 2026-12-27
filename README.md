@@ -2,7 +2,7 @@
 
 Workspace Angular 20 para la paleta de patterns reutilizables de la marca **Vitral**. Este repositorio concentra la librería publicable, el showcase de documentación y preview, los fixtures compartidos, Storybook y el tooling de calidad, con OpenSpec como fuente de especificaciones desde el primer commit.
 
-Este bootstrap deja la estructura lista para extraer los primeros patterns. La API pública de la librería expone todavía exports placeholder temporales, además del core i18n (`@vitral/patterns/i18n`) y su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`).
+Este bootstrap deja la estructura lista para extraer los primeros patterns. La API pública de la librería expone todavía exports placeholder temporales, además del core i18n (`@vitral/patterns/i18n`), su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`), la capa foundation (`@vitral/patterns/foundation`) y el CSS precompilado (`@vitral/patterns/styles.css`).
 
 > **En una frase:** el taller ya está armado, con las herramientas instaladas y probadas; los muebles —los patterns reales— se construyen después.
 
@@ -23,7 +23,7 @@ flowchart TB
   subgraph TOOLS["🛠️ Calidad, estilos y gobierno"]
     ESL["ESLint + angular-eslint<br/>TypeScript y plantillas"]
     TST["Karma + Jasmine<br/>Chrome headless"]
-    TW["Tailwind 3.4<br/>showcase + Storybook"]
+    TW["Tailwind 3.4<br/>showcase + Storybook<br/>tokens y preset compartidos"]
     OPS["OpenSpec<br/>config.yaml · specs · archive"]
   end
 
@@ -32,7 +32,7 @@ flowchart TB
     BF["yarn build:fixtures"]
     BS["yarn build:showcase"]
     BSB["yarn build:storybook"]
-    DP["dist/patterns<br/>Angular Package Format<br/>FESM2022 + .d.ts + package.json"]
+    DP["dist/patterns<br/>Angular Package Format<br/>FESM2022 + .d.ts + styles.css + package.json"]
     DF["dist/fixtures<br/>Paquete de fixtures"]
     DS["dist/showcase/<br/>Sitio estático"]
     DSB["storybook-static/<br/>Catálogo estático"]
@@ -86,17 +86,17 @@ flowchart TB
 
 ### Cómo leer el diagrama
 
-- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Los patterns todavía son placeholder; la librería ya incluye el core i18n y su puente opcional.
-- **Aliases del workspace:** `@vitral/patterns` (y sus entry points `@vitral/patterns/i18n` y `@vitral/patterns/ngx-translate`) y `@vitral/fixtures` resuelven al código fuente dentro del repo, por eso `showcase` y Storybook compilan sin instalar nada desde npm.
-- **Calidad:** ESLint revisa TypeScript y plantillas; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; todavía no hay CI que los automatice.
-- **Estilos:** Tailwind 3.4 carga estilos globales en `showcase` y Storybook. La forma de distribuir estilos a consumidores externos se decide con el primer pattern.
+- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Los patterns todavía son placeholder; la librería ya incluye la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado.
+- **Aliases del workspace:** `@vitral/patterns` (y sus entry points `@vitral/patterns/foundation`, `@vitral/patterns/i18n` y `@vitral/patterns/ngx-translate`) y `@vitral/fixtures` resuelven al código fuente dentro del repo, por eso `showcase` y Storybook compilan sin instalar nada desde npm.
+- **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; todavía no hay CI que los automatice.
+- **Estilos:** Tailwind 3.4 consume en `showcase` y Storybook el mismo archivo de tokens (`projects/patterns/styles/tokens.css`) y el preset compartido (`projects/patterns/tailwind.preset.js`) que la librería; el consumidor externo recibe CSS precompilado en `@vitral/patterns/styles.css`.
 - **Gobierno:** OpenSpec guarda el contexto y las reglas en `openspec/config.yaml`, el contrato vigente en `openspec/specs/` y los changes cerrados en `openspec/changes/archive/`. Se valida con `openspec validate --specs`.
-- **Builds:** cada proyecto tiene su target; `yarn build:patterns` usa `ng-packagr` y genera Angular Package Format en `dist/patterns`. `dist/showcase` y `storybook-static` son sitios estáticos listos para hospedar.
+- **Builds:** cada proyecto tiene su target; `yarn build:patterns` usa `ng-packagr` y genera Angular Package Format más `styles.css` en `dist/patterns`. `dist/showcase` y `storybook-static` son sitios estáticos listos para hospedar.
 - **Distribución:** `dist/patterns` es el único paquete pensado para publicarse en npm. El consumidor lo instala y lo importa; no instala `showcase` ni Storybook.
 
 | Pieza | Ruta | Rol | Estado |
 | --- | --- | --- | --- |
-| `@vitral/patterns` | `projects/patterns/` | Librería publicable | Placeholder + core i18n; lista para recibir patterns |
+| `@vitral/patterns` | `projects/patterns/` | Librería publicable | Placeholder + foundation + i18n; lista para recibir patterns |
 | `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Placeholder; uso interno del workspace |
 | `showcase` | `projects/showcase/` | App Angular de documentación y preview | Funcional con placeholder |
 | Storybook | `.storybook/` + stories | Catálogo aislado de patterns | Operativo con story smoke |
@@ -114,15 +114,21 @@ flowchart TB
 patterns-workspace/
   projects/
     patterns/          # Librería publicable @vitral/patterns (ng-packagr)
+      foundation/      # Secondary entry point @vitral/patterns/foundation
+      styles/          # tokens.css y entrada library.css del CSS precompilado
+      tailwind.preset.js  # Preset Tailwind compartido con showcase y Storybook
     showcase/          # App Angular standalone de documentación y preview
   libs/
     fixtures/          # Librería compartida @vitral/fixtures (escenarios y datos fake)
+  scripts/
+    build-patterns-styles.js  # Genera dist/patterns/styles.css tras ng build patterns
   .storybook/          # Configuración de Storybook para Angular
   openspec/            # Specs, changes y contexto del proyecto
-  tailwind.config.js   # Configuración base de Tailwind 3.4
+  tailwind.config.js   # Configuración Tailwind 3.4 del workspace (consume el preset)
+  THIRD_PARTY_NOTICES.md  # Licencias y atribuciones de piezas de terceros
 ```
 
-Los aliases `@vitral/patterns` y `@vitral/fixtures` apuntan a los puntos de entrada de cada librería dentro del workspace. El build de `patterns` genera el paquete Angular Package Format en `dist/patterns`.
+Los aliases `@vitral/patterns` (con sus entry points `foundation`, `i18n` y `ngx-translate`) y `@vitral/fixtures` apuntan a los puntos de entrada de cada librería dentro del workspace. El build de `patterns` genera el paquete Angular Package Format y `styles.css` en `dist/patterns`.
 
 ## Puesta en marcha
 
@@ -136,7 +142,7 @@ yarn install
 | --- | --- |
 | `yarn start` | Sirve `showcase` en desarrollo (puerto 4200 por defecto) |
 | `yarn build` | Compila `patterns`, `fixtures` y `showcase` |
-| `yarn build:patterns` | Compila la librería `@vitral/patterns` en `dist/patterns` |
+| `yarn build:patterns` | Compila la librería `@vitral/patterns` y genera `dist/patterns/styles.css` |
 | `yarn build:fixtures` | Compila la librería `@vitral/fixtures` en `dist/fixtures` |
 | `yarn build:showcase` | Compila la aplicación `showcase` |
 | `yarn test` | Ejecuta el chequeo de fronteras i18n y los tests de Karma/Jasmine de forma no interactiva |
@@ -156,10 +162,12 @@ yarn build:patterns
 
 `ng-packagr` toma `projects/patterns/src/public-api.ts`, compila la librería Angular y escribe el Angular Package Format en `dist/patterns/`:
 
-- `package.json` con `name`, `version`, `peerDependencies` de Angular (`^20.3.0` para `@angular/common`, `@angular/core` y `@angular/forms`), el peer opcional `@ngx-translate/core` (`>=16 <18` con `peerDependenciesMeta`) y `sideEffects: false`.
+- `package.json` con `name`, `version`, `exports` para `./foundation`, `./i18n`, `./ngx-translate` y `./styles.css`, `peerDependencies` de Angular (`^20.3.0` para `@angular/common`, `@angular/core` y `@angular/forms`) y de UI de foundation (`@angular/cdk`, `@ng-icons/core`, `@ng-icons/lucide`, `@spartan-ng/brain`), el peer opcional `@ngx-translate/core` (`>=16 <18` con `peerDependenciesMeta`), las dependencias de runtime `clsx`, `tailwind-merge` y `tslib`, y `sideEffects: false`.
 - `fesm2022/vitral-patterns.mjs`: bundle ESM tree-shakeable del entry point principal.
+- `fesm2022/vitral-patterns-foundation.mjs` y `foundation/index.d.ts`: wrappers y tipos propios de la capa foundation.
 - `fesm2022/vitral-patterns-i18n.mjs` e `i18n/index.d.ts`: core i18n sin dependencia de ngx-translate.
 - `fesm2022/vitral-patterns-ngx-translate.mjs` y `ngx-translate/index.d.ts`: puente opcional a ngx-translate.
+- `styles.css`: tokens `--vitral-*` y utilidades usadas por la librería, sin preflight de Tailwind.
 - `index.d.ts`: tipos públicos para TypeScript.
 - `README.md` y `.npmignore`.
 
@@ -197,7 +205,90 @@ yarn add @vitral/patterns
 import { PATTERNS_PLACEHOLDER } from '@vitral/patterns';
 ```
 
-El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/forms`) porque son `peerDependencies`; npm/Yarn solo instala `tslib` como dependencia propia. Quien use el puente debe aportar además `@ngx-translate/core` (`>=16 <18`); el core i18n y los patterns no lo requieren. Cuando entren los patterns reales, se exportarán desde `projects/patterns/src/public-api.ts`. La estrategia de estilos sigue pendiente: el paquete todavía no incluye CSS ni preset de Tailwind, así que el consumidor deberá aplicar lo que se defina con el primer pattern (preset propio o CSS precompilado). Hasta que existan patterns reales y se confirme el scope, este flujo es el plan de publicación, no un paquete ya disponible.
+El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/forms`) porque son `peerDependencies`, y debe aportar los peers de UI de foundation (`@angular/cdk`, `@ng-icons/core`, `@ng-icons/lucide` y `@spartan-ng/brain`); npm/Yarn instala como dependencias propias `tslib`, `clsx` y `tailwind-merge`. Quien use el puente debe aportar además `@ngx-translate/core` (`>=16 <18`); el core i18n y los patterns no lo requieren. Cuando entren los patterns reales, se exportarán desde `projects/patterns/src/public-api.ts`. Para los estilos, el consumidor importa `@vitral/patterns/styles.css` una sola vez; no necesita Tailwind como dependencia de runtime ni agregar la librería a su `content`. Hasta que existan patterns reales y se confirme el scope, este flujo es el plan de publicación, no un paquete ya disponible.
+
+## Foundation (capa técnica de UI)
+
+`@vitral/patterns/foundation` es la frontera técnica de UI de la librería. Concentra los wrappers propios (`VitralButton`, `VitralIcon`), los tokens semánticos y las dependencias de UI de terceros. Los patterns consumen estos wrappers y utilidades; los consumidores finales usan los patterns publicados y el CSS de `@vitral/patterns/styles.css`, no foundation directamente.
+
+### Frontera y regla de no importar UI de terceros en patterns
+
+- Los archivos de `projects/patterns` fuera de `projects/patterns/foundation` (excepto stories) **no deben importar** `@spartan-ng/*`, `@ng-icons/*` ni `@angular/cdk*`. Si un pattern necesita un botón, icono, overlay o utilidad de UI, se agrega o amplía un wrapper en foundation y el pattern consume ese wrapper.
+- Solo `projects/patterns/ngx-translate` puede importar `@ngx-translate/*`; ningún archivo de la librería puede importar `@ngx-translate/http-loader`.
+- La regla de ESLint `no-restricted-imports` hace fallar `yarn lint` ante imports prohibidos. La API pública de foundation expone tipos propios (`VitralButtonVariant`, `VitralButtonSize`, `VitralButtonType`, `VitralIconName`, `VitralIconSize`) y no reexporta tipos de Spartan, ng-icons ni CDK.
+
+```ts
+import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
+```
+
+```html
+<vitral-button variant="default" size="default" (click)="guardar()">
+  <vitral-icon name="check" size="sm" />
+  Guardar
+</vitral-button>
+<vitral-button loading aria-busy="true">Cargando…</vitral-button>
+<vitral-icon name="search" size="lg" label="Buscar" />
+```
+
+### Tokens semánticos
+
+La fuente única de tokens vive en `projects/patterns/styles/tokens.css`, con valores en canales HSL para el tema claro (`:root`) y el oscuro (`.dark`). El preset compartido `projects/patterns/tailwind.preset.js` mapea las variables `--vitral-*` a clases semánticas de Tailwind, de modo que las plantillas conservan los nombres de clases de los componentes de referencia y las variables no colisionan con las de la aplicación consumidora.
+
+| Variable CSS | Clases Tailwind | Uso |
+| --- | --- | --- |
+| `--vitral-background`, `--vitral-foreground` | `bg-background`, `text-foreground` | Fondo y texto base |
+| `--vitral-card`, `--vitral-card-foreground` | `bg-card`, `text-card-foreground` | Superficies tipo tarjeta |
+| `--vitral-popover`, `--vitral-popover-foreground` | `bg-popover`, `text-popover-foreground` | Superficies emergentes |
+| `--vitral-muted`, `--vitral-muted-foreground` | `bg-muted`, `text-muted-foreground` | Texto y fondos atenuados |
+| `--vitral-accent`, `--vitral-accent-foreground` | `bg-accent`, `text-accent-foreground` | Estados hover/acento |
+| `--vitral-primary`, `--vitral-primary-foreground` | `bg-primary`, `text-primary-foreground`, `border-primary` | Marca principal |
+| `--vitral-secondary`, `--vitral-secondary-foreground` | `bg-secondary`, `text-secondary-foreground` | Acción secundaria |
+| `--vitral-destructive`, `--vitral-destructive-foreground` | `bg-destructive`, `text-destructive-foreground` | Acciones destructivas |
+| `--vitral-border` | `border-border` | Bordes de superficies |
+| `--vitral-input` | `border-input` | Bordes de controles |
+| `--vitral-ring` | `ring-ring` | Anillos de foco |
+| `--vitral-radius` | `rounded-lg`, `rounded-md`, `rounded-sm` | Radio base y derivados |
+| `--vitral-font-sans` | `font-sans` | Tipografía base |
+
+### Tema claro/oscuro y sobrescritura de tokens
+
+El tema oscuro se activa agregando la clase `dark` al elemento raíz (`document.documentElement.classList.add('dark')` o `class="dark"` en el contenedor raíz). El preset usa `darkMode: 'selector'` de Tailwind 3.4; los valores de `.dark` sobrescriben `:root`, por lo que un wrapper de foundation actualiza su apariencia sin recompilar CSS. Un consumidor también puede redefinir cualquier variable `--vitral-*` en un contenedor para personalizar ese subárbol sin tocar el CSS de la librería:
+
+```css
+:root {
+  --vitral-primary: 262 83% 58%;
+}
+
+.mi-contenedor {
+  --vitral-background: 210 40% 96%;
+}
+```
+
+### Importar `@vitral/patterns/styles.css`
+
+`yarn build:patterns` genera `dist/patterns/styles.css` y lo expone como `@vitral/patterns/styles.css`. El archivo contiene los tokens y solo las utilidades usadas por la librería; **no incluye el preflight de Tailwind**, así que no resetea los estilos base de la aplicación consumidora. El consumidor no necesita Tailwind ni agregar la librería a su `content`:
+
+```json
+{
+  "styles": ["node_modules/@vitral/patterns/styles.css", "src/styles.scss"]
+}
+```
+
+```scss
+/* Alternativa si el bundler resuelve exports de paquetes en CSS: */
+@import '@vitral/patterns/styles.css';
+```
+
+Importar `styles.css` una sola vez antes de los estilos propios que necesiten sobrescribir utilidades. Tailwind no es dependencia de runtime; se usa en el workspace para generar el CSS y para compilar showcase y Storybook con el mismo preset y tokens.
+
+### Cómo agregar wrappers e iconos
+
+1. Crear el wrapper o directiva en `projects/patterns/foundation/src/lib/`, importar las dependencias de UI solo dentro de foundation y exportar el símbolo y sus tipos propios desde `projects/patterns/foundation/src/public-api.ts`.
+2. Usar clases Tailwind estáticas completas en plantillas (sin concatenar nombres dinámicamente) y evitar `@apply` en estilos de componente; los tokens se consumen con las clases semánticas del preset.
+3. Para un icono nuevo, importarlo de `@ng-icons/lucide` en `projects/patterns/foundation/src/lib/icon/vitral-icon.ts`, agregar el nombre lógico a `VitralIconName` y al registro `VITRAL_ICON_REGISTRY`; los patterns siguen usando `<vitral-icon name="...">` sin importar `@ng-icons/*`.
+4. Agregar specs en `projects/patterns/foundation/src/**/*.spec.ts`, actualizar `THIRD_PARTY_NOTICES.md` si se adapta código o assets de terceros y ejecutar `yarn build:patterns` para regenerar `dist/patterns/styles.css`, bundles y declaraciones.
+
+La guía detallada de foundation y del resto de `@vitral/patterns` está en `projects/patterns/README.md`.
 
 ## Internacionalización (i18n)
 
@@ -302,9 +393,9 @@ El core no importa `@ngx-translate/core`; solo el entry point `@vitral/patterns/
 
 - **Marca:** Vitral.
 - **Paquete:** `@vitral/patterns`. La disponibilidad del scope `@vitral` en npm se confirma antes del primer publish; si no estuviera disponible, el fallback sin scope es `vitral-ng` o `vitral-ui`.
-- **Licencia:** MIT provisional. La licencia definitiva se confirma antes de publicar el paquete.
+- **Licencia:** MIT provisional. La licencia definitiva se confirma antes de publicar el paquete. Las licencias y atribuciones de Spartan, ng-icons/Lucide, CDK y helpers de clases están registradas en `THIRD_PARTY_NOTICES.md`.
 - **Storybook:** usa `@storybook/angular` 10, compatible con Angular 20.
-- **Estilos:** se incluye una base mínima de Tailwind 3.4 para `showcase` y Storybook. La estrategia de distribución de estilos de la librería (preset del consumidor o CSS precompilado) se decide con el primer pattern.
+- **Estilos:** `showcase` y Storybook usan Tailwind 3.4 con el preset y tokens compartidos de la librería; los consumidores de `@vitral/patterns` importan el CSS precompilado `@vitral/patterns/styles.css` sin preflight y sin Tailwind de runtime.
 
 ## OpenSpec
 

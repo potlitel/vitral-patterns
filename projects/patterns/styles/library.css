@@ -1,0 +1,6 @@
+/*
+ * Entrada de utilidades de la librería.
+ * No incluye @tailwind base (preflight) ni @tailwind components: el CSS publicado
+ * contiene solo tokens y las utilidades usadas por los templates de la librería.
+ */
+@tailwind utilities;

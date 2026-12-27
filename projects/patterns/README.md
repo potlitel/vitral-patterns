@@ -1,16 +1,108 @@
 # @vitral/patterns
 
-Librería Angular de patterns reutilizables de la marca Vitral. El paquete incluye el placeholder de bootstrap y el core de internacionalización; los patterns se incorporan en los siguientes changes.
+Librería Angular de patterns reutilizables de la marca Vitral. El paquete incluye el placeholder de bootstrap, el core de internacionalización y la capa foundation de UI; los patterns se incorporan en los siguientes changes.
 
 ## Entry points
 
 | Import | Contenido | Dependencias |
 | --- | --- | --- |
 | `@vitral/patterns` | Placeholder y futuros patterns | Angular |
+| `@vitral/patterns/foundation` | Capa técnica de UI: wrappers y utilidades propias, tokens semánticos y preset Tailwind compartido | Angular + peers de UI de foundation |
 | `@vitral/patterns/i18n` | Core i18n: diccionarios `es`/`en`, locale reactivo, fallback, interpolación, overrides y helper de testing | Angular |
 | `@vitral/patterns/ngx-translate` | Puente opcional que registra y sincroniza los diccionarios con `ngx-translate` | Core i18n + `@ngx-translate/core` (`>=16 <18`, peer opcional) |
+| `@vitral/patterns/styles.css` | CSS precompilado de la librería: tokens claro/oscuro y utilidades usadas por los wrappers, sin preflight de Tailwind | Ninguna (solo CSS) |
 
 El entry point `@vitral/patterns/i18n` no importa `@ngx-translate/core` ni `@ngx-translate/http-loader`. Solo el puente puede importar `@ngx-translate/core`.
+
+## Foundation (capa técnica de UI)
+
+`@vitral/patterns/foundation` es la frontera técnica de UI de la librería. Los patterns consumen wrappers, directivas y utilidades propias desde este entry point; solo foundation puede importar Spartan, ng-icons, CDK y los helpers de composición de clases. Foundation es una capa interna/inestable para los patterns: los consumidores finales usan `@vitral/patterns`; el único artefacto pensado para consumo directo del consumidor es `@vitral/patterns/styles.css`.
+
+### Frontera y regla de imports
+
+- Los archivos de `projects/patterns` fuera de `projects/patterns/foundation` (excepto stories) **no deben importar** `@spartan-ng/*`, `@ng-icons/*` ni `@angular/cdk*`. Para usar un botón, icono, overlay o utilidad de UI, se agrega o amplía un wrapper en foundation y el pattern consume ese wrapper.
+- Solo `projects/patterns/ngx-translate` puede importar `@ngx-translate/*`; ningún archivo de la librería puede importar `@ngx-translate/http-loader`.
+- La regla de ESLint `no-restricted-imports` hace fallar `yarn lint` si se rompe la frontera de UI o de ngx-translate; el chequeo de fronteras i18n de `yarn test` refuerza la parte de ngx-translate.
+- La API pública de foundation expone tipos propios (`VitralButtonVariant`, `VitralButtonSize`, `VitralButtonType`, `VitralIconName`, `VitralIconSize`) y no reexporta tipos de Spartan, ng-icons ni CDK.
+
+### Wrappers iniciales
+
+| Wrapper | Selector | API principal |
+| --- | --- | --- |
+| `VitralButton` | `vitral-button` | `variant`: `default`, `secondary`, `outline`, `ghost`, `destructive`, `link`; `size`: `sm`, `default`, `lg`, `icon`; `type`: `button` (por defecto), `submit`, `reset`; `disabled` y `loading` (bloquean interacción); proyección de contenido y spinner `loader` al cargar |
+| `VitralIcon` | `vitral-icon` | `name`: nombre lógico del registro curado; `size`: `sm` (`1rem`), `md` (`1.25rem`), `lg` (`1.5rem`); `label` opcional; sin `label` usa `aria-hidden="true"`; con `label` expone `role="img"` y `aria-label` |
+
+```ts
+import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
+```
+
+```html
+<vitral-button variant="default" size="default" (click)="guardar()">
+  <vitral-icon name="check" size="sm" />
+  Guardar
+</vitral-button>
+
+<vitral-button loading aria-busy="true">Cargando…</vitral-button>
+<vitral-icon name="search" size="lg" label="Buscar" />
+```
+
+### Cómo agregar wrappers e iconos
+
+1. Para un wrapper o directiva nuevo, crear el archivo en `projects/patterns/foundation/src/lib/`, importar las dependencias de UI solo dentro de foundation y exportar el símbolo y sus tipos propios desde `projects/patterns/foundation/src/public-api.ts`.
+2. Componentes y directivas usan clases Tailwind estáticas completas (sin concatenar nombres dinámicamente) y no usan `@apply` en estilos de componente. Los tokens semánticos se consumen con las clases del preset (`bg-background`, `text-muted-foreground`, etc.).
+3. Para un icono nuevo, importar el icono Lucide en `projects/patterns/foundation/src/lib/icon/vitral-icon.ts`, agregar el nombre lógico a `VitralIconName` y al registro `VITRAL_ICON_REGISTRY`; el pattern sigue usando solo `<vitral-icon name="...">` sin importar `@ng-icons/*`.
+4. Después de cambios en foundation, ejecutar `yarn build:patterns` para regenerar `dist/patterns/styles.css` y los bundles/declaraciones; agregar specs en `foundation/src/**/*.spec.ts` y actualizar `THIRD_PARTY_NOTICES.md` si se adapta código o assets de terceros.
+
+### Tokens semánticos
+
+La fuente única de tokens vive en `projects/patterns/styles/tokens.css`, con valores en canales HSL para los temas claro (`:root`) y oscuro (`.dark`). El preset compartido `projects/patterns/tailwind.preset.js` mapea las variables `--vitral-*` a clases semánticas que conservan los nombres usados por los componentes de referencia.
+
+| Variable CSS | Clases Tailwind | Uso |
+| --- | --- | --- |
+| `--vitral-background`, `--vitral-foreground` | `bg-background`, `text-foreground` | Fondo y texto base |
+| `--vitral-card`, `--vitral-card-foreground` | `bg-card`, `text-card-foreground` | Superficies tipo tarjeta |
+| `--vitral-popover`, `--vitral-popover-foreground` | `bg-popover`, `text-popover-foreground` | Superficies emergentes |
+| `--vitral-muted`, `--vitral-muted-foreground` | `bg-muted`, `text-muted-foreground` | Texto y fondos atenuados |
+| `--vitral-accent`, `--vitral-accent-foreground` | `bg-accent`, `text-accent-foreground` | Estados hover/acento |
+| `--vitral-primary`, `--vitral-primary-foreground` | `bg-primary`, `text-primary-foreground`, `border-primary` | Marca principal |
+| `--vitral-secondary`, `--vitral-secondary-foreground` | `bg-secondary`, `text-secondary-foreground` | Acción secundaria |
+| `--vitral-destructive`, `--vitral-destructive-foreground` | `bg-destructive`, `text-destructive-foreground` | Acciones destructivas |
+| `--vitral-border` | `border-border` | Bordes de superficies |
+| `--vitral-input` | `border-input` | Bordes de controles |
+| `--vitral-ring` | `ring-ring` | Anillos de foco |
+| `--vitral-radius` | `rounded-lg`, `rounded-md`, `rounded-sm` | Radio base y derivados |
+| `--vitral-font-sans` | `font-sans` | Tipografía base |
+
+### Tema claro/oscuro y sobrescritura de tokens
+
+El tema oscuro se activa agregando la clase `dark` al elemento raíz (`document.documentElement.classList.add('dark')` o `class="dark"` en el contenedor raíz). El preset usa `darkMode: 'selector'` de Tailwind 3.4; los valores de `.dark` sobrescriben `:root` y los componentes actualizan su apariencia sin recompilar CSS. Un consumidor también puede redefinir cualquier variable `--vitral-*` en un contenedor para personalizar los componentes de ese subárbol sin tocar el CSS de la librería:
+
+```css
+:root {
+  --vitral-primary: 262 83% 58%;
+}
+
+.mi-contenedor {
+  --vitral-background: 210 40% 96%;
+}
+```
+
+### Importar `@vitral/patterns/styles.css`
+
+El build `yarn build:patterns` genera `dist/patterns/styles.css` y lo expone en el manifiesto publicado como `@vitral/patterns/styles.css`. El archivo contiene solo los tokens y las utilidades usadas por la librería; no incluye el preflight de Tailwind, por lo que no resetea los estilos base de la aplicación consumidora. El consumidor no necesita Tailwind ni agregar la librería a su `content`:
+
+```json
+{
+  "styles": ["node_modules/@vitral/patterns/styles.css", "src/styles.scss"]
+}
+```
+
+```scss
+/* Alternativa si el bundler resuelve exports de paquetes en CSS: */
+@import '@vitral/patterns/styles.css';
+```
+
+Importar `styles.css` una sola vez antes de los estilos propios que necesiten sobrescribir utilidades; el paquete declara como peers de UI `@angular/cdk` (`^20.0.0`), `@ng-icons/core` (`^31.4.0`), `@ng-icons/lucide` (`^31.4.0`), `@spartan-ng/brain` (`0.0.1-alpha.707`) y Angular (`^20.3.0`), y como dependencias de runtime `clsx` y `tailwind-merge`. Tailwind no es dependencia de runtime.
 
 ## i18n
 

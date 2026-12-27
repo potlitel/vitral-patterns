@@ -6,7 +6,13 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background-color: #020617;
-  color: #f1f5f9;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background-color: hsl(var(--vitral-background));
+  color: hsl(var(--vitral-foreground));
+  font-family: var(--vitral-font-sans);
+}
+
+body {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }

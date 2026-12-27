@@ -1,6 +1,10 @@
 {
   "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
   "dest": "../../dist/patterns",
+  "allowedNonPeerDependencies": [
+    "clsx",
+    "tailwind-merge"
+  ],
   "lib": {
     "entryFile": "src/public-api.ts"
   }

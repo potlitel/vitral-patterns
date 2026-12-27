@@ -524,6 +524,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@angular/cdk@npm:20.2.14":
+  version: 20.2.14
+  resolution: "@angular/cdk@npm:20.2.14"
+  dependencies:
+    parse5: "npm:^8.0.0"
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ^20.0.0 || ^21.0.0
+    "@angular/core": ^20.0.0 || ^21.0.0
+    rxjs: ^6.5.3 || ^7.4.0
+  checksum: 10c0/8f6463252d942cc2a62b861fcb206abeca097e89018191c7d8f390187a7ff6917ee42918e53b4da40e2f9d407fb42bb94b515d82e1daa17fa0c7be4d4fce6de8
+  languageName: node
+  linkType: hard
+
 "@angular/cli@npm:^20.3.33":
   version: 20.3.43
   resolution: "@angular/cli@npm:20.3.43"
@@ -3567,6 +3581,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ng-icons/core@npm:31.4.0":
+  version: 31.4.0
+  resolution: "@ng-icons/core@npm:31.4.0"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ">=18.0.0"
+    "@angular/core": ">=18.0.0"
+    rxjs: ^6.5.3 || ^7.4.0
+  checksum: 10c0/0f848e623def6d5415be2676db7a8ed0627fc1be4f410a405002212efcfaf95ab43b61151a0bab878d68d6a50881a18b1674c65d756963c51e009adaa203ea14
+  languageName: node
+  linkType: hard
+
+"@ng-icons/lucide@npm:31.4.0":
+  version: 31.4.0
+  resolution: "@ng-icons/lucide@npm:31.4.0"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  checksum: 10c0/7c8d2ac1e421b19bbb7d749040eed30d393c224c942dafca0eac081962d4a609f09c0dbf212ea1788cda3608521f0625fd7fef73f83466c5dbe22bd66167e6b1
+  languageName: node
+  linkType: hard
+
 "@ngtools/webpack@npm:20.3.43":
   version: 20.3.43
   resolution: "@ngtools/webpack@npm:20.3.43"
@@ -4770,6 +4806,27 @@ __metadata:
   version: 3.1.2
   resolution: "@socket.io/component-emitter@npm:3.1.2"
   checksum: 10c0/c4242bad66f67e6f7b712733d25b43cbb9e19a595c8701c3ad99cbeb5901555f78b095e24852f862fffb43e96f1d8552e62def885ca82ae1bb05da3668fd87d7
+  languageName: node
+  linkType: hard
+
+"@spartan-ng/brain@npm:0.0.1-alpha.707":
+  version: 0.0.1-alpha.707
+  resolution: "@spartan-ng/brain@npm:0.0.1-alpha.707"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/cdk": ">=20.0.0 <22.0.0"
+    "@angular/common": ">=20.0.0 <22.0.0"
+    "@angular/core": ">=20.0.0 <22.0.0"
+    "@angular/forms": ">=20.0.0 <22.0.0"
+    clsx: ">=2.0.0"
+    luxon: ">=3.0.0"
+    rxjs: ">=6.6.0"
+    tailwindcss: ">=3.3.0"
+  peerDependenciesMeta:
+    luxon:
+      optional: true
+  checksum: 10c0/3db96e2821643e9d791a814e048337d7fc4ca6fb5e6b71f15635f035ffecae4da3b40f09164d1a88d4686343368630daaf12dc22ab4a731793cb368b7df349bd
   languageName: node
   linkType: hard
 
@@ -6424,6 +6481,13 @@ __metadata:
     kind-of: "npm:^6.0.2"
     shallow-clone: "npm:^3.0.0"
   checksum: 10c0/637753615aa24adf0f2d505947a1bb75e63964309034a1cf56ba4b1f30af155201edd38d26ffe26911adaae267a3c138b344a4947d39f5fc1b6d6108125aa758
+  languageName: node
+  linkType: hard
+
+"clsx@npm:2.1.1":
+  version: 2.1.1
+  resolution: "clsx@npm:2.1.1"
+  checksum: 10c0/c4c8eb865f8c82baab07e71bfa8897c73454881c4f99d6bc81585aecd7c441746c1399d08363dc096c550cceaf97bd4ce1e8854e1771e9998d9f94c4fe075839
   languageName: node
   linkType: hard
 
@@ -10879,6 +10943,7 @@ __metadata:
   dependencies:
     "@angular-devkit/build-angular": "npm:^20.3.0"
     "@angular/build": "npm:^20.3.33"
+    "@angular/cdk": "npm:20.2.14"
     "@angular/cli": "npm:^20.3.33"
     "@angular/common": "npm:^20.3.0"
     "@angular/compiler": "npm:^20.3.0"
@@ -10889,11 +10954,15 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^20.3.0"
     "@angular/router": "npm:^20.3.0"
     "@eslint/js": "npm:^9.0.0"
+    "@ng-icons/core": "npm:31.4.0"
+    "@ng-icons/lucide": "npm:31.4.0"
     "@ngx-translate/core": "npm:^16.0.4"
+    "@spartan-ng/brain": "npm:0.0.1-alpha.707"
     "@storybook/angular": "npm:^10.6.11"
     "@types/jasmine": "npm:~5.1.0"
     angular-eslint: "npm:^20.7.0"
     autoprefixer: "npm:^10.4.21"
+    clsx: "npm:2.1.1"
     eslint: "npm:^9.0.0"
     jasmine-core: "npm:~5.9.0"
     karma: "npm:~6.4.0"
@@ -10905,6 +10974,7 @@ __metadata:
     postcss: "npm:^8.5.0"
     rxjs: "npm:~7.8.0"
     storybook: "npm:^10.6.11"
+    tailwind-merge: "npm:2.6.0"
     tailwindcss: "npm:^3.4.19"
     tslib: "npm:^2.3.0"
     typescript: "npm:~5.9.2"
@@ -12647,6 +12717,13 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10c0/6c4032340701a9950865f7ae8ef38578d8d7053f5e10518076e6554a9381fa91bd9c6850193695c141f32b21f979c985db07265a758867bac95de05f7d8aeb39
+  languageName: node
+  linkType: hard
+
+"tailwind-merge@npm:2.6.0":
+  version: 2.6.0
+  resolution: "tailwind-merge@npm:2.6.0"
+  checksum: 10c0/fc8a5535524de9f4dacf1c16ab298581c7bb757d68a95faaf28942b1c555a619bba9d4c6726fe83986e44973b315410c1a5226e5354c30ba82353bd6d2288fa5
   languageName: node
   linkType: hard
 
