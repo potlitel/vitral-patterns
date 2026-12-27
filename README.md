@@ -211,6 +211,8 @@ El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/
 
 `@vitral/patterns/foundation` es la frontera técnica de UI de la librería. Concentra los wrappers propios (`VitralButton`, `VitralIcon`), los tokens semánticos y las dependencias de UI de terceros. Los patterns consumen estos wrappers y utilidades; los consumidores finales usan los patterns publicados y el CSS de `@vitral/patterns/styles.css`, no foundation directamente.
 
+Para entender qué se logró con el change y qué queda fuera de su alcance, ver [`docs/foundation-layer.md`](docs/foundation-layer.md).
+
 ### Frontera y regla de no importar UI de terceros en patterns
 
 - Los archivos de `projects/patterns` fuera de `projects/patterns/foundation` (excepto stories) **no deben importar** `@spartan-ng/*`, `@ng-icons/*` ni `@angular/cdk*`. Si un pattern necesita un botón, icono, overlay o utilidad de UI, se agrega o amplía un wrapper en foundation y el pattern consume ese wrapper.
