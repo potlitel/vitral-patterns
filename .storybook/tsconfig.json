@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../out-tsc/storybook"
+  },
+  "include": ["./**/*.ts", "../projects/patterns/**/*.stories.ts"],
+  "exclude": ["../projects/**/*.spec.ts", "../libs/**/*.spec.ts"]
+}

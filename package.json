@@ -1,0 +1,70 @@
+{
+  "name": "patterns-workspace",
+  "version": "0.0.0",
+  "packageManager": "yarn@4.18.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve showcase",
+    "build": "yarn build:patterns && yarn build:fixtures && yarn build:showcase",
+    "build:patterns": "ng build patterns",
+    "build:fixtures": "ng build fixtures",
+    "build:showcase": "ng build showcase",
+    "watch": "ng build showcase --watch --configuration development",
+    "test": "ng test patterns --watch=false && ng test showcase --watch=false && ng test fixtures --watch=false",
+    "lint": "eslint .",
+    "storybook": "ng run showcase:storybook",
+    "build:storybook": "ng run showcase:build-storybook"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/compiler": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/platform-browser": "^20.3.0",
+    "@angular/platform-browser-dynamic": "^20.3.0",
+    "@angular/router": "^20.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^20.3.0",
+    "@angular/build": "^20.3.33",
+    "@angular/cli": "^20.3.33",
+    "@angular/compiler-cli": "^20.3.0",
+    "@eslint/js": "^9.0.0",
+    "@storybook/angular": "^10.6.11",
+    "@types/jasmine": "~5.1.0",
+    "angular-eslint": "^20.7.0",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.0.0",
+    "jasmine-core": "~5.9.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "ng-packagr": "^20.3.0",
+    "postcss": "^8.5.0",
+    "storybook": "^10.6.11",
+    "tailwindcss": "^3.4.19",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.0.0"
+  }
+}

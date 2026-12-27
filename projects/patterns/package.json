@@ -1,0 +1,14 @@
+{
+  "name": "@vitral/patterns",
+  "version": "0.0.1",
+  "description": "Paleta de patterns reutilizables para Angular de la marca Vitral (bootstrap).",
+  "peerDependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

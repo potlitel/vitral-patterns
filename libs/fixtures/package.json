@@ -1,0 +1,13 @@
+{
+  "name": "@vitral/fixtures",
+  "version": "0.0.1",
+  "description": "Escenarios y datos fake compartidos para Vitral Patterns (bootstrap).",
+  "peerDependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/core": "^20.3.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}
