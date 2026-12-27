@@ -10,6 +10,10 @@
   },
   "include": [
     "src/**/*.d.ts",
-    "src/**/*.spec.ts"
+    "src/**/*.spec.ts",
+    "i18n/src/**/*.d.ts",
+    "i18n/src/**/*.spec.ts",
+    "ngx-translate/src/**/*.d.ts",
+    "ngx-translate/src/**/*.spec.ts"
   ]
 }

@@ -13,7 +13,9 @@
     "experimentalDecorators": true,
     "paths": {
       "@vitral/fixtures": ["./libs/fixtures/src/public-api.ts"],
-      "@vitral/patterns": ["./projects/patterns/src/public-api.ts"]
+      "@vitral/patterns": ["./projects/patterns/src/public-api.ts"],
+      "@vitral/patterns/i18n": ["./projects/patterns/i18n/src/public-api.ts"],
+      "@vitral/patterns/ngx-translate": ["./projects/patterns/ngx-translate/src/public-api.ts"]
     },
     "importHelpers": true,
     "target": "ES2022",

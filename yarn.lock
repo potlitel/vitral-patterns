@@ -3578,6 +3578,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ngx-translate/core@npm:^16.0.4":
+  version: 16.0.4
+  resolution: "@ngx-translate/core@npm:16.0.4"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ">=16"
+    "@angular/core": ">=16"
+  checksum: 10c0/b84839745d04f9f8a0964cc1eeadb54ff77508675dd1e42f2b9b6dd6ccca91177c7905ac2909de90807cd3883ae1967c293b3313592cb76ba566a6c233313e3b
+  languageName: node
+  linkType: hard
+
 "@noble/hashes@npm:1.4.0":
   version: 1.4.0
   resolution: "@noble/hashes@npm:1.4.0"
@@ -10877,6 +10889,7 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^20.3.0"
     "@angular/router": "npm:^20.3.0"
     "@eslint/js": "npm:^9.0.0"
+    "@ngx-translate/core": "npm:^16.0.4"
     "@storybook/angular": "npm:^10.6.11"
     "@types/jasmine": "npm:~5.1.0"
     angular-eslint: "npm:^20.7.0"

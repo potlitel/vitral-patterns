@@ -13,7 +13,7 @@
     "build:fixtures": "ng build fixtures",
     "build:showcase": "ng build showcase",
     "watch": "ng build showcase --watch --configuration development",
-    "test": "ng test patterns --watch=false && ng test showcase --watch=false && ng test fixtures --watch=false",
+    "test": "node --test scripts/check-i18n-import-boundaries.test.js && ng test patterns --watch=false && ng test showcase --watch=false && ng test fixtures --watch=false",
     "lint": "eslint .",
     "storybook": "ng run showcase:storybook",
     "build:storybook": "ng run showcase:build-storybook"
@@ -49,6 +49,7 @@
     "@angular/cli": "^20.3.33",
     "@angular/compiler-cli": "^20.3.0",
     "@eslint/js": "^9.0.0",
+    "@ngx-translate/core": "^16.0.4",
     "@storybook/angular": "^10.6.11",
     "@types/jasmine": "~5.1.0",
     "angular-eslint": "^20.7.0",

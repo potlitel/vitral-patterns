@@ -29,7 +29,16 @@
           "builder": "@angular/build:karma",
           "options": {
             "tsConfig": "projects/patterns/tsconfig.spec.json",
-            "karmaConfig": "karma.conf.js"
+            "karmaConfig": "karma.conf.js",
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "include": [
+              "**/*.spec.ts",
+              "../i18n/src/**/*.spec.ts",
+              "../ngx-translate/src/**/*.spec.ts"
+            ]
           }
         }
       }
