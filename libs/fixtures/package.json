@@ -1,7 +1,8 @@
 {
   "name": "@vitral/fixtures",
   "version": "0.0.1",
-  "description": "Escenarios y datos fake compartidos para Vitral Patterns (bootstrap).",
+  "description": "Escenarios y datos fake compartidos para Vitral Patterns (paquete interno no publicable).",
+  "private": true,
   "peerDependencies": {
     "@angular/common": "^20.3.0",
     "@angular/core": "^20.3.0"

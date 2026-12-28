@@ -1,63 +1,87 @@
-# Fixtures
+# @vitral/fixtures
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.0.
+Librería interna de escenarios y datos fake compartidos para Vitral Patterns. La consumen `showcase`, Storybook y los tests del workspace para mostrar los mismos estados de un pattern sin copias locales ni llamadas a APIs reales.
 
-## Code scaffolding
+> **Paquete privado:** `libs/fixtures/package.json` declara `"private": true`. No se publica en npm y no forma parte de `dist/patterns`. El código publicado de `@vitral/patterns` no debe importar `@vitral/fixtures` ni declararlo como dependencia; la única dirección permitida es `fixtures → tipos públicos de @vitral/patterns` mediante `import type`.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Contrato de escenarios
 
-```bash
-ng generate component component-name
+```ts
+import type { VitralScenarioCollection } from '@vitral/fixtures';
+
+interface FixtureText {
+  es: string;
+  en: string;
+}
+
+interface VitralScenario<TData> {
+  id: string;
+  title: FixtureText;
+  description: FixtureText;
+  data: TData;
+}
+
+type VitralScenarioCollection<TData> = readonly VitralScenario<TData>[];
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- **`id`:** slug estable en kebab-case. Los ids estándar son `basic`, `empty`, `loading`, `error` y `many-items`; se usa el que aplique al estado del pattern y cualquier id adicional debe ser kebab-case.
+- **`title` y `description`:** siempre bilingües `es`/`en`, con textos no vacíos. El consumidor elige el campo según su locale; los fixtures no traducen ni importan el core i18n.
+- **`data`:** payload tipado por pattern. En estados sin ítems (`loading`, `error`) el payload modela además el estado de la UI.
+- **Enumeración:** las colecciones son arreglos de solo lectura que el consumidor recorre para construir selectores de escenarios.
+
+## Colección demo inicial
+
+`demoScenarios` es una `VitralScenarioCollection<DemoScenarioData>` congelada en profundidad:
+
+| `id` | `title.es` / `title.en` | `data.state` | `data.items` |
+| --- | --- | --- | --- |
+| `basic` | Básico / Basic | `ready` | 6 |
+| `empty` | Vacío / Empty | `ready` | 0 |
+| `loading` | Cargando / Loading | `loading` | 0 |
+| `error` | Error / Error | `error` | 0 |
+| `many-items` | Muchos ítems / Many items | `ready` | 50 |
+
+El modelo demo es de plataforma/ejemplo (`DemoItem`: `id`, `name`, `category`, `status`) y no se exporta desde `@vitral/patterns`.
+
+## Determinismo e inmutabilidad
+
+- **`createDemoItems({ seed, count })`:** factory determinista basada en un PRNG interno sembrado (mulberry32). La misma semilla y cantidad producen siempre datos profundamente iguales; otra semilla cambia el contenido manteniendo la estructura. Los ids se generan por índice (`demo-001`, `demo-002`, …) y son únicos.
+- **Sin fuentes no controladas:** el paquete no usa aleatoriedad no sembrada, fecha actual, identificadores aleatorios sin semilla ni librerías externas de generación de datos. No importa clientes de API, capas de datos remotas ni dependencias de red.
+- **Factories frescas:** `createDemoItems` devuelve un arreglo nuevo y mutable en cada llamada para que el consumidor pueda adaptarlo.
+- **Escenarios congelados:** `demoScenarios` y cada nivel de su payload están congelados en profundidad con `deepFreeze`. Un intento de mutación del consumidor no altera lo que recibe una lectura posterior; para datos mutables se usa la factory.
+
+## Datos sintéticos
+
+Todos los datos son inventados y genéricos (`Elemento 01`, `Categoría A`, etc.). No contienen información personal, nombres de clientes ni datos de producción. Si un pattern futuro necesita correos o dominios, se usan dominios reservados como `.test` o `.example`. Las fechas, si hacen falta, se representan con constantes ISO fijas.
+
+## Cómo agregar escenarios de un pattern nuevo
+
+1. Crear `libs/fixtures/src/lib/scenarios/<pattern>-scenarios.ts` con el tipo del payload del pattern.
+2. Exportar una colección `VitralScenarioCollection<TuPayload>` con los ids estándar que apliquen (`basic`, `empty`, `loading`, `error`, `many-items`) y títulos/descripciones bilingües `es`/`en` no vacíos.
+3. Construir el payload con una factory determinista propia (semilla fija y constante) y congelar la colección con `deepFreeze` antes de exportarla.
+4. Si el payload reutiliza tipos del pattern, importarlos solo con `import type` desde la API pública de `@vitral/patterns`; nunca importar runtime de patterns ni exponer fixtures desde la librería publicable.
+5. Exportar la colección y sus tipos desde `libs/fixtures/src/public-api.ts`.
+6. Agregar specs en `libs/fixtures/src/lib/scenarios/` cubriendo enumeración, textos bilingües, determinismo, cantidades y aislamiento de mutaciones.
+
+## Comandos y rutas
 
 ```bash
-ng generate --help
+yarn build:fixtures                  # genera dist/fixtures con package.json privado y declaraciones
+yarn ng test fixtures --watch=false  # ejecuta las specs de fixtures
+yarn test                            # suite completa del workspace
+yarn lint                            # ESLint con angular-eslint
+yarn build                           # patterns + fixtures + showcase
+yarn build:storybook                 # build estático de Storybook
 ```
 
-## Building
+Rutas relevantes: `libs/fixtures/package.json`, `libs/fixtures/src/public-api.ts`, `libs/fixtures/src/lib/contracts/`, `libs/fixtures/src/lib/factories/`, `libs/fixtures/src/lib/scenarios/` y `dist/fixtures/`.
 
-To build the library, run:
+## Revisión de datos y dependencias (2026-12-28)
 
-```bash
-ng build fixtures
-```
+Se inspeccionaron `libs/fixtures/src` y `dist/fixtures`:
 
-This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
-
-### Publishing the Library
-
-Once the project is built, you can publish your library by following these steps:
-
-1. Navigate to the `dist` directory:
-   ```bash
-   cd dist/fixtures
-   ```
-
-2. Run the `npm publish` command to publish your library to the npm registry:
-   ```bash
-   npm publish
-   ```
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Sin imports de clientes de API, capas de datos remotas, librerías externas de generación de datos ni APIs de red.
+- Sin usos de aleatoriedad no sembrada ni de la fecha actual en la construcción de escenarios; el único PRNG es el helper sembrado de `src/lib/factories/prng.ts`.
+- Sin datos personales, de clientes ni de producción; nombres, categorías y estados son sintéticos.
+- `dist/fixtures/package.json` se genera con `"private": true` y descripción de paquete interno.
+- El build de `@vitral/patterns` no declara ni incluye `@vitral/fixtures`.

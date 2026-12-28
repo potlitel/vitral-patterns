@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { FIXTURES_PLACEHOLDER } from '@vitral/fixtures';
+import { demoScenarios } from '@vitral/fixtures';
 import { PATTERNS_PLACEHOLDER } from '@vitral/patterns';
 import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
 
@@ -21,8 +21,15 @@ import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
           <li class="rounded-lg border border-border bg-muted px-4 py-3 font-mono">
             {{ patternsPlaceholder }}
           </li>
-          <li class="rounded-lg border border-border bg-muted px-4 py-3 font-mono">
-            {{ fixturesPlaceholder }}
+          <li class="rounded-lg border border-border bg-muted px-4 py-3">
+            <p class="font-mono">{{ demoScenarios.length }} escenarios demo de fixtures</p>
+            <ul class="mt-2 flex flex-wrap gap-2" aria-label="Escenarios demo de fixtures">
+              @for (scenario of demoScenarios; track scenario.id) {
+                <li class="rounded border border-border bg-background px-2 py-1 font-mono text-xs">
+                  {{ scenario.id }} · {{ scenario.title.es }}
+                </li>
+              }
+            </ul>
           </li>
         </ul>
 
@@ -58,7 +65,7 @@ import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
 })
 export class HomePage {
   protected readonly patternsPlaceholder = PATTERNS_PLACEHOLDER;
-  protected readonly fixturesPlaceholder = FIXTURES_PLACEHOLDER;
+  protected readonly demoScenarios = demoScenarios;
   protected readonly isDark = signal(false);
 
   protected toggleTheme(): void {

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
+import { demoScenarios } from '@vitral/fixtures';
+
 import { HomePage } from './home-page';
 
 describe('HomePage', () => {
@@ -17,12 +19,17 @@ describe('HomePage', () => {
     return fixture;
   }
 
-  it('muestra los placeholders de patterns y fixtures', async () => {
+  it('muestra el placeholder de patterns y los escenarios demo de fixtures', async () => {
     const fixture = await createFixture();
     const text = fixture.nativeElement.textContent as string;
 
     expect(text).toContain('@vitral/patterns');
-    expect(text).toContain('@vitral/fixtures');
+    expect(text).toContain('5 escenarios demo de fixtures');
+    for (const scenario of demoScenarios) {
+      expect(text).toContain(scenario.id);
+      expect(text).toContain(scenario.title.es);
+    }
+    expect(text).not.toContain('@vitral/fixtures (placeholder');
   });
 
   it('renderiza los wrappers de foundation en la sección temporal', async () => {

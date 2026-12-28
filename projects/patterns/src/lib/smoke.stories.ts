@@ -1,14 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 
-import { FIXTURES_PLACEHOLDER } from '@vitral/fixtures';
+import { demoScenarios } from '@vitral/fixtures';
 import { PATTERNS_PLACEHOLDER } from '@vitral/patterns';
+
+const basicScenario = demoScenarios[0];
 
 const meta: Meta = {
   title: 'Platform/Smoke',
   render: () => ({
     props: {
       patternsPlaceholder: PATTERNS_PLACEHOLDER,
-      fixturesPlaceholder: FIXTURES_PLACEHOLDER,
+      scenarioTitle: basicScenario.title.es,
+      scenarioItemCount: basicScenario.data.items.length,
     },
     template: `
       <main class="min-h-screen bg-slate-950 p-10 text-slate-100">
@@ -23,7 +26,7 @@ const meta: Meta = {
             {{ patternsPlaceholder }}
           </p>
           <p class="mt-2 rounded-lg bg-slate-950 px-4 py-3 font-mono text-sm text-slate-200">
-            {{ fixturesPlaceholder }}
+            {{ scenarioTitle }} · {{ scenarioItemCount }} ítems
           </p>
         </section>
       </main>

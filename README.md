@@ -97,7 +97,7 @@ flowchart TB
 | Pieza | Ruta | Rol | Estado |
 | --- | --- | --- | --- |
 | `@vitral/patterns` | `projects/patterns/` | Librería publicable | Placeholder + foundation + i18n; lista para recibir patterns |
-| `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Placeholder; uso interno del workspace |
+| `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Escenarios demo y factories deterministas; paquete privado de uso interno |
 | `showcase` | `projects/showcase/` | App Angular de documentación y preview | Funcional con placeholder |
 | Storybook | `.storybook/` + stories | Catálogo aislado de patterns | Operativo con story smoke |
 | OpenSpec | `openspec/` | Contexto, specs y changes | Inicializado; bootstrap archivado |
@@ -291,6 +291,45 @@ Importar `styles.css` una sola vez antes de los estilos propios que necesiten so
 4. Agregar specs en `projects/patterns/foundation/src/**/*.spec.ts`, actualizar `THIRD_PARTY_NOTICES.md` si se adapta código o assets de terceros y ejecutar `yarn build:patterns` para regenerar `dist/patterns/styles.css`, bundles y declaraciones.
 
 La guía detallada de foundation y del resto de `@vitral/patterns` está en `projects/patterns/README.md`.
+
+## Fixtures y escenarios (`@vitral/fixtures`)
+
+`@vitral/fixtures` es la fuente común de escenarios y datos fake que consumen `showcase`, Storybook y los tests. Es un paquete privado (`"private": true`): no se publica y no forma parte de `dist/patterns`. El código publicado de `projects/patterns` (excluyendo stories y specs) no debe importar `@vitral/fixtures` ni declararlo como dependencia; la única dirección permitida es `fixtures → tipos públicos de @vitral/patterns` con `import type`. La guía completa está en [`libs/fixtures/README.md`](libs/fixtures/README.md).
+
+### Contrato de escenarios
+
+```ts
+import type { VitralScenarioCollection } from '@vitral/fixtures';
+
+interface FixtureText {
+  es: string;
+  en: string;
+}
+
+interface VitralScenario<TData> {
+  id: string; // kebab-case estable
+  title: FixtureText;
+  description: FixtureText;
+  data: TData;
+}
+
+type VitralScenarioCollection<TData> = readonly VitralScenario<TData>[];
+```
+
+Los ids estándar son `basic`, `empty`, `loading`, `error` y `many-items` según aplique al estado del pattern. Títulos y descripciones son siempre bilingües `es`/`en` y no vacíos. Las colecciones se enumeran para construir selectores.
+
+### Determinismo, inmutabilidad y datos sintéticos
+
+- `createDemoItems({ seed, count })` es una factory determinista con PRNG interno sembrado (mulberry32): la misma semilla y cantidad producen los mismos datos e ids únicos, otra semilla cambia el contenido manteniendo la estructura. Devuelve arreglos nuevos y mutables.
+- `demoScenarios` expone `basic` (6 ítems), `empty` (0), `loading` (0), `error` (0) y `many-items` (50) con payload `{ state, items }`; está congelada en profundidad para que mutaciones accidentales no contaminen lecturas posteriores.
+- Sin clientes de API, capas de datos remotas, librerías externas de datos, red, aleatoriedad no sembrada ni fecha actual. Todos los datos son sintéticos y genéricos, sin PII ni nombres de clientes.
+
+### Cómo agregar escenarios de un pattern nuevo
+
+1. Crear `libs/fixtures/src/lib/scenarios/<pattern>-scenarios.ts` con el tipo de payload del pattern.
+2. Exportar una colección `VitralScenarioCollection<TuPayload>` con los ids estándar que apliquen, títulos/descripciones `es`/`en` y datos generados por una factory determinista con semilla fija.
+3. Congelar la colección con `deepFreeze` y exportarla junto con sus tipos desde `libs/fixtures/src/public-api.ts`.
+4. Reutilizar tipos del pattern solo con `import type` desde `@vitral/patterns` y agregar specs de enumeración, textos bilingües, determinismo, cantidades y aislamiento.
 
 ## Internacionalización (i18n)
 
