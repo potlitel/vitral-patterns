@@ -99,7 +99,7 @@ flowchart TB
 | `@vitral/patterns` | `projects/patterns/` | Librería publicable | Placeholder + foundation + i18n; lista para recibir patterns |
 | `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Escenarios demo y factories deterministas; paquete privado de uso interno |
 | `showcase` | `projects/showcase/` | App Angular de documentación y preview | Funcional con placeholder |
-| Storybook | `.storybook/` + stories | Catálogo aislado de patterns | Operativo con story smoke |
+| Storybook | `.storybook/` + stories | Laboratorio interno de foundation, i18n y escenarios | Operativo con historias tipadas, axe y Playwright |
 | OpenSpec | `openspec/` | Contexto, specs y changes | Inicializado; bootstrap archivado |
 
 ## Requisitos
@@ -107,6 +107,7 @@ flowchart TB
 - Node.js >= 20.19.0
 - Yarn 4 (disponible vía Corepack; el proyecto fija `packageManager` en `package.json`)
 - Chrome o Chromium instalado para los tests de Karma en modo headless
+- Chromium de Playwright para `yarn test:storybook` (instalar con `npx playwright install chromium`)
 
 ## Estructura
 
@@ -134,7 +135,10 @@ Los aliases `@vitral/patterns` (con sus entry points `foundation`, `i18n` y `ngx
 
 ```bash
 yarn install
+npx playwright install chromium
 ```
+
+El segundo comando descarga el Chromium que usa `yarn test:storybook`; alcanza con ejecutarlo una vez por máquina.
 
 ## Comandos
 
@@ -149,6 +153,39 @@ yarn install
 | `yarn lint` | Ejecuta ESLint con `angular-eslint` sobre el workspace |
 | `yarn storybook` | Levanta Storybook en desarrollo (puerto 6006 por defecto) |
 | `yarn build:storybook` | Genera el build estático de Storybook en `storybook-static/` |
+| `yarn test:storybook` | Construye Storybook, sirve `storybook-static` en local y ejecuta todas las historias con Playwright headless (incluye `play` y axe) |
+
+## Storybook (laboratorio interno)
+
+Storybook 10.6 con `@storybook/angular` sobre Angular 20 y builder Webpack es el laboratorio interno de Vitral. Registra `@storybook/addon-docs`, `@storybook/addon-a11y` y `@storybook/addon-themes`; no usa el paquete legacy de essentials (eliminado en Storybook 10) ni la integración de Vitest (requiere Angular 21/Vite). La guía completa vive en [`.storybook/README.md`](.storybook/README.md), incluida la sección [Qué logramos con este laboratorio](.storybook/README.md#qué-logramos-con-este-laboratorio).
+
+Cuando se incorporen nuevos patterns, sus historias se podrán revisar y probar en este laboratorio y servirán como material de onboarding para nuevos integrantes. Cada pattern nuevo debe sumar sus propias historias siguiendo las convenciones de la guía; el catálogo y las pruebas automáticas ya están preparados para recibirlas.
+
+### Ejecución y Playwright
+
+```bash
+yarn storybook        # desarrollo en http://localhost:6006
+yarn build:storybook  # catálogo estático en storybook-static/
+npx playwright install chromium  # una vez por máquina, requisito de yarn test:storybook
+yarn test:storybook   # build + servidor local + test-runner headless en todas las historias
+```
+
+`yarn test:storybook` construye Storybook, sirve `storybook-static` en `127.0.0.1:6006` (configurable con `STORYBOOK_PORT`), espera el puerto, ejecuta `@storybook/test-runner` con Playwright headless y detiene el servidor al terminar; cualquier fallo de `play` o de accesibilidad devuelve código distinto de cero. El pipeline de release (`add-release-pipeline`) consumirá este comando; hoy no hay CI configurada.
+
+### Globals, i18n y tema
+
+- La toolbar expone `locale` (`es` inicial / `en`) y `theme` (`light` inicial / `dark`).
+- El decorator global provee `provideVitralI18n()` y un wrapper sincroniza el global `locale` con `VitralI18nService.setLocale()` y `document.documentElement.lang`.
+- `withThemeByClassName` aplica la clase `.dark` sobre `<html>`; las historias usan los tokens compartidos (`projects/patterns/styles/tokens.css`) y clases semánticas, sin duplicar variables ni colores hardcodeados en `.storybook`.
+- `parameters.a11y.test = 'error'` hace bloqueantes las violaciones de axe.
+
+### Convenciones de historias
+
+- Usar CSF tipado con `Meta`/`StoryObj` y exports explícitos; las historias viven en `projects/patterns/**/*.stories.ts`, quedan excluidas de `dist/patterns` y no agregan dependencias a `projects/patterns/package.json`.
+- Los textos salen de `@vitral/patterns/i18n` y reaccionan al locale activo; los componentes, de `@vitral/patterns/foundation`; los escenarios demo, de `demoScenarios` en `@vitral/fixtures` resueltos por id.
+- No se permiten placeholders (`PATTERNS_PLACEHOLDER`, `FIXTURES_PLACEHOLDER`), copias locales de datos ni llamadas de red (`fetch`, `HttpClient`, URLs externas).
+- Las interacciones usan `play` y utilidades de `storybook/test` (`expect`, `userEvent`, `fn`); ver `Platform/Foundation/Button › Interactive`. La historia `Platform/Lab/Theme › Theme Smoke` compara `getComputedStyle` antes y después de `.dark`.
+- Criterios de accesibilidad: iconos decorativos con `aria-hidden` cuando acompañan texto; iconos o botones solo-icono con nombre accesible (`[label]` en `VitralIcon`). El fallo de axe o de una aserción se depura desde el panel correspondiente o con el enlace que imprime el runner.
 
 ## Cómo se convierte en un paquete instalable
 
