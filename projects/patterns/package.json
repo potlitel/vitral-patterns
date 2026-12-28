@@ -1,7 +1,11 @@
 {
   "name": "@vitral/patterns",
   "version": "0.0.1",
-  "description": "Paleta de patterns reutilizables para Angular de la marca Vitral (bootstrap).",
+  "description": "Paleta de patterns reutilizables, accesibles y con soporte i18n para Angular, de la marca Vitral.",
+  "license": "MIT",
+  "publishConfig": {
+    "directory": "../../dist/patterns"
+  },
   "peerDependencies": {
     "@angular/cdk": "^20.0.0",
     "@angular/common": "^20.3.0",

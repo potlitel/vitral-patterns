@@ -39,7 +39,7 @@ flowchart TB
   end
 
   subgraph OUT["📦 Distribución e instalación"]
-    NPM["Registro npm<br/>@vitral/patterns<br/>npm publish pendiente"]
+    NPM["Registro npm<br/>@vitral/patterns<br/>publicación deshabilitada"]
     CONS["Proyecto Angular consumidor<br/>yarn add @vitral/patterns"]
     USE["import desde @vitral/patterns<br/>Angular 20 · peerDependencies"]
   end
@@ -88,11 +88,11 @@ flowchart TB
 
 - **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Todavía no hay patterns reales extraídos; la librería ya incluye la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado, y el showcase ya documenta cómo consumirlos.
 - **Aliases del workspace:** `@vitral/patterns` (y sus entry points `@vitral/patterns/foundation`, `@vitral/patterns/i18n` y `@vitral/patterns/ngx-translate`) y `@vitral/fixtures` resuelven al código fuente dentro del repo, por eso `showcase` y Storybook compilan sin instalar nada desde npm.
-- **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; todavía no hay CI que los automatice.
+- **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; el workflow de CI (`.github/workflows/ci.yml`) los automatiza en pull requests y push a `main` junto con build, Storybook, verificación y empaquetado, sin secretos ni publicación.
 - **Estilos:** Tailwind 3.4 consume en `showcase` y Storybook el mismo archivo de tokens (`projects/patterns/styles/tokens.css`) y el preset compartido (`projects/patterns/tailwind.preset.js`) que la librería; el consumidor externo recibe CSS precompilado en `@vitral/patterns/styles.css`.
 - **Gobierno:** OpenSpec guarda el contexto y las reglas en `openspec/config.yaml`, el contrato vigente en `openspec/specs/` y los changes cerrados en `openspec/changes/archive/`. Se valida con `openspec validate --specs`.
 - **Builds:** cada proyecto tiene su target; `yarn build:patterns` usa `ng-packagr` y genera Angular Package Format más `styles.css` en `dist/patterns`. `dist/showcase` y `storybook-static` son sitios estáticos listos para hospedar.
-- **Distribución:** `dist/patterns` es el único paquete pensado para publicarse en npm. El consumidor lo instala y lo importa; no instala `showcase` ni Storybook.
+- **Distribución:** `dist/patterns` es el único paquete pensado para publicarse en npm. El consumidor lo instala y lo importa; no instala `showcase` ni Storybook. El versionado con Changesets, el CI, el PR de versiones y la publicación manual protegida están documentados en [`RELEASING.md`](RELEASING.md); la publicación está deshabilitada por defecto y todavía no se publicó nada.
 
 | Pieza | Ruta | Rol | Estado |
 | --- | --- | --- | --- |
@@ -100,6 +100,7 @@ flowchart TB
 | `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Escenarios demo y factories deterministas; paquete privado de uso interno |
 | `showcase` | `projects/showcase/` | App Angular de documentación y preview | Sitio bilingüe con shell, guía, catálogo, laboratorio y playground |
 | Storybook | `.storybook/` + stories | Laboratorio interno de foundation, i18n y escenarios | Operativo con historias tipadas, axe y Playwright |
+| Release | `.changeset/`, `.github/workflows/`, `scripts/` | Versionado, CI, empaquetado y publicación manual protegida | Pipeline listo; publicación deshabilitada |
 | OpenSpec | `openspec/` | Contexto, specs y changes | Inicializado; bootstrap archivado |
 
 ## Requisitos
@@ -123,8 +124,14 @@ patterns-workspace/
     fixtures/          # Librería compartida @vitral/fixtures (escenarios y datos fake)
   scripts/
     build-patterns-styles.js  # Genera dist/patterns/styles.css tras ng build patterns
+    verify-package.mjs  # Verifica manifiesto, exports, archivos y tarball real
+    pack-package.mjs    # Genera tarball y checksum en dist/release sin publicar
+    publish-package.mjs # Publicación con guarda de aprobación, token y verificación previa
+  .changeset/          # Configuración de Changesets para @vitral/patterns
+  .github/workflows/   # CI, PR de versiones y release manual protegido
   .storybook/          # Configuración de Storybook para Angular
   openspec/            # Specs, changes y contexto del proyecto
+  RELEASING.md         # Gates legales, verificación, publicación manual y rollback
   tailwind.config.js   # Configuración Tailwind 3.4 del workspace (consume el preset)
   THIRD_PARTY_NOTICES.md  # Licencias y atribuciones de piezas de terceros
 ```
@@ -154,6 +161,12 @@ El segundo comando descarga el Chromium que usa `yarn test:storybook`; alcanza c
 | `yarn storybook` | Levanta Storybook en desarrollo (puerto 6006 por defecto) |
 | `yarn build:storybook` | Genera el build estático de Storybook en `storybook-static/` |
 | `yarn test:storybook` | Construye Storybook, sirve `storybook-static` en local y ejecuta todas las historias con Playwright headless (incluye `play` y axe) |
+| `yarn changeset` | Crea un changeset para `@vitral/patterns` (`yarn changeset --empty` si no requiere release) |
+| `yarn release:version` | Aplica los changesets y actualiza versión y `CHANGELOG.md` de `projects/patterns` |
+| `yarn release:verify` | Verifica manifiesto, exports, archivos y tarball real de `dist/patterns` sin publicar |
+| `yarn release:pack` | Genera `.tgz` y checksum SHA-256 en `dist/release/` sin publicar |
+| `yarn release:check` | Ejecuta lint, tests, build, Storybook, verificación y empaquetado en local sin publicar |
+| `yarn release:publish` | Publicación con guarda de aprobación, token y verificación previa; se usa solo desde el workflow manual |
 
 ## Showcase (sitio de documentación)
 
@@ -185,7 +198,7 @@ npx playwright install chromium  # una vez por máquina, requisito de yarn test:
 yarn test:storybook   # build + servidor local + test-runner headless en todas las historias
 ```
 
-`yarn test:storybook` construye Storybook, sirve `storybook-static` en `127.0.0.1:6006` (configurable con `STORYBOOK_PORT`), espera el puerto, ejecuta `@storybook/test-runner` con Playwright headless y detiene el servidor al terminar; cualquier fallo de `play` o de accesibilidad devuelve código distinto de cero. El pipeline de release (`add-release-pipeline`) consumirá este comando; hoy no hay CI configurada.
+`yarn test:storybook` construye Storybook, sirve `storybook-static` en `127.0.0.1:6006` (configurable con `STORYBOOK_PORT`), espera el puerto, ejecuta `@storybook/test-runner` con Playwright headless y detiene el servidor al terminar; cualquier fallo de `play` o de accesibilidad devuelve código distinto de cero. CI (`.github/workflows/ci.yml`) y el workflow manual de release (`.github/workflows/release.yml`) ejecutan este comando como gate de calidad; la publicación sigue deshabilitada hasta completar los gates de [`RELEASING.md`](RELEASING.md).
 
 ### Globals, i18n y tema
 
@@ -223,25 +236,22 @@ yarn build:patterns
 - `index.d.ts`: tipos públicos para TypeScript.
 - `README.md` y `.npmignore`.
 
-### 2. Verificar el artefacto
+### 2. Verificar y empaquetar el artefacto
 
 ```bash
-yarn lint
-yarn test
-find dist/patterns -maxdepth 2 -type f
+yarn release:verify
+yarn release:pack
 ```
 
-Antes de publicar hay que confirmar tres cosas: que el scope `@vitral` esté disponible en npm (si no, se usa el fallback `vitral-ng` o `vitral-ui`), que la licencia definitiva esté aprobada y que la versión en `projects/patterns/package.json` sea nueva. Todavía no se publicó nada.
+`yarn release:verify` revisa `dist/patterns` (manifiesto, peers, exports, archivos requeridos y contenido real del tarball con `npm pack --dry-run --json`). `yarn release:pack` deja el `.tgz` y su checksum SHA-256 en `dist/release/` sin publicar; `yarn release:check` ejecuta todos los gates locales (lint, tests, build, Storybook, verificación y empaquetado). El tarball se puede inspeccionar con `tar -tzf dist/release/*.tgz` y su checksum validar con `cd dist/release && sha256sum -c *.sha256`.
 
-### 3. Publicar en npm
+Antes de publicar hay que completar los gates de [`RELEASING.md`](RELEASING.md): confirmar la disponibilidad del scope `@vitral` en npm (si no, se usa el fallback `vitral-ng` o `vitral-ui`), aprobar la licencia definitiva, obtener el permiso legal para publicar código derivado del backoffice y revisar `THIRD_PARTY_NOTICES.md`. Todavía no se publicó nada.
 
-Cuando esas definiciones estén cerradas y exista autenticación en el registro:
+### 3. Publicar en npm (manual y protegido)
 
-```bash
-npm publish dist/patterns --access public
-```
+La publicación solo se realiza mediante el workflow manual `.github/workflows/release.yml`, documentado en [`RELEASING.md`](RELEASING.md): el PR de versiones debe estar fusionado en `main`, el environment `npm-release` debe tener required reviewers y el secret `NPM_TOKEN`, la variable `VITRAL_NPM_PUBLISH_ENABLED` debe estar en `true` y el workflow se dispara con `mode=publish` desde `main`. El job `verify` ejecuta primero los gates (lint, tests, build, Storybook, verificación y empaquetado); recién después el job `publish` pide aprobación del environment, descarga `dist/patterns` y ejecuta `yarn release:publish`, que vuelve a verificar el paquete y exige `VITRAL_RELEASE_APPROVED=true` y token antes de llamar a `changeset publish`. No hay triggers automáticos de publicación ni credenciales en el repositorio.
 
-`dist/patterns` es el paquete completo que viaja al registro; `projects/patterns` es la fuente que lo genera. No se publica `showcase`, ni `fixtures`, ni `node_modules`. Para un registro privado, se usa el registry configurado por la organización. `npm pack dist/patterns --dry-run` permite inspeccionar el tarball antes de publicarlo.
+`dist/patterns` es el paquete completo que viaja al registro y se resuelve mediante `publishConfig.directory`; `projects/patterns` es la fuente que lo genera. No se publica `showcase`, ni `fixtures`, ni `node_modules`. Por defecto el workflow de release corre en modo `verify` y el job de publicación no se ejecuta; hasta que se habiliten los gates, la publicación permanece deshabilitada.
 
 ### 4. Instalar y consumir
 
@@ -485,8 +495,8 @@ El core no importa `@ngx-translate/core`; solo el entry point `@vitral/patterns/
 ## Marca, paquete y licencia
 
 - **Marca:** Vitral.
-- **Paquete:** `@vitral/patterns`. La disponibilidad del scope `@vitral` en npm se confirma antes del primer publish; si no estuviera disponible, el fallback sin scope es `vitral-ng` o `vitral-ui`.
-- **Licencia:** MIT provisional. La licencia definitiva se confirma antes de publicar el paquete. Las licencias y atribuciones de Spartan, ng-icons/Lucide, CDK y helpers de clases están registradas en `THIRD_PARTY_NOTICES.md`.
+- **Paquete:** `@vitral/patterns`. La disponibilidad del scope `@vitral` en npm se confirma antes del primer publish; si no estuviera disponible, el fallback sin scope es `vitral-ng` o `vitral-ui`. El release con Changesets, CI y publicación manual protegida se describe en [`RELEASING.md`](RELEASING.md); no se publicó nada todavía ni existen credenciales en el repositorio.
+- **Licencia:** MIT provisional. La licencia definitiva y el permiso legal se confirman antes de publicar el paquete. Las licencias y atribuciones de Spartan, ng-icons/Lucide, CDK y helpers de clases están registradas en `THIRD_PARTY_NOTICES.md`.
 - **Storybook:** usa `@storybook/angular` 10, compatible con Angular 20.
 - **Estilos:** `showcase` y Storybook usan Tailwind 3.4 con el preset y tokens compartidos de la librería; los consumidores de `@vitral/patterns` importan el CSS precompilado `@vitral/patterns/styles.css` sin preflight y sin Tailwind de runtime.
 

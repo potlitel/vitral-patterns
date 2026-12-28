@@ -17,7 +17,13 @@
     "lint": "eslint .",
     "storybook": "ng run showcase:storybook",
     "build:storybook": "ng run showcase:build-storybook",
-    "test:storybook": "yarn build:storybook && concurrently -k -s first -n \"SB,TEST\" -c \"magenta,blue\" \"http-server storybook-static -a 127.0.0.1 -p ${STORYBOOK_PORT:-6006} --silent\" \"wait-on tcp:127.0.0.1:${STORYBOOK_PORT:-6006} && test-storybook --url http://127.0.0.1:${STORYBOOK_PORT:-6006}\""
+    "test:storybook": "yarn build:storybook && concurrently -k -s first -n \"SB,TEST\" -c \"magenta,blue\" \"http-server storybook-static -a 127.0.0.1 -p ${STORYBOOK_PORT:-6006} --silent\" \"wait-on tcp:127.0.0.1:${STORYBOOK_PORT:-6006} && test-storybook --url http://127.0.0.1:${STORYBOOK_PORT:-6006}\"",
+    "changeset": "changeset",
+    "release:version": "changeset version",
+    "release:verify": "node scripts/verify-package.mjs",
+    "release:pack": "node scripts/pack-package.mjs",
+    "release:check": "yarn lint && yarn test && yarn build && yarn test:storybook && yarn release:verify && yarn release:pack",
+    "release:publish": "node scripts/publish-package.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -32,6 +38,9 @@
     ]
   },
   "private": true,
+  "workspaces": [
+    "projects/patterns"
+  ],
   "dependencies": {
     "@angular/common": "^20.3.0",
     "@angular/compiler": "^20.3.0",
@@ -52,6 +61,7 @@
     "@angular/cdk": "20.2.14",
     "@angular/cli": "^20.3.33",
     "@angular/compiler-cli": "^20.3.0",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^9.0.0",
     "@ng-icons/core": "31.4.0",
     "@ng-icons/lucide": "31.4.0",

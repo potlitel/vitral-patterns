@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Modo de ejecución: verify (por defecto) o publish (requiere aprobaciones)'
+        required: true
+        default: verify
+        type: choice
+        options:
+          - verify
+          - publish
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verificación y empaquetado
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Get Yarn cache folder
+        id: yarn-cache-dir
+        run: echo "dir=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Yarn
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.yarn-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Install browsers for Karma and Playwright
+        run: |
+          npx playwright install --with-deps chromium
+          echo "CHROME_BIN=$(node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Unit tests
+        run: yarn test
+
+      - name: Build
+        run: yarn build
+
+      - name: Storybook tests
+        run: yarn test:storybook
+
+      - name: Verify release package
+        run: yarn release:verify
+
+      - name: Pack release package
+        run: yarn release:pack
+
+      - name: Upload package dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitral-patterns-dist
+          path: dist/patterns
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload release tarball and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitral-patterns-release
+          path: dist/release/*
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload showcase build
+        uses: actions/upload-artifact@v7
+        with:
+          name: showcase-build
+          path: dist/showcase
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload Storybook build
+        uses: actions/upload-artifact@v7
+        with:
+          name: storybook-static
+          path: storybook-static
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publicación manual con aprobación
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'publish' &&
+      github.ref == 'refs/heads/main' &&
+      vars.VITRAL_NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm-release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Download package dist
+        uses: actions/download-artifact@v8
+        with:
+          name: vitral-patterns-dist
+          path: dist/patterns
+
+      - name: Configure git identity for tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publish package with explicit approval
+        env:
+          VITRAL_RELEASE_APPROVED: 'true'
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: yarn release:publish
