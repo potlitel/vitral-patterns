@@ -2,7 +2,7 @@
 
 Workspace Angular 20 para la paleta de patterns reutilizables de la marca **Vitral**. Este repositorio concentra la librería publicable, el showcase de documentación y preview, los fixtures compartidos, Storybook y el tooling de calidad, con OpenSpec como fuente de especificaciones desde el primer commit.
 
-Este bootstrap deja la estructura lista para extraer los primeros patterns. La API pública de la librería expone todavía exports placeholder temporales, además del core i18n (`@vitral/patterns/i18n`), su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`), la capa foundation (`@vitral/patterns/foundation`) y el CSS precompilado (`@vitral/patterns/styles.css`).
+El workspace deja lista la plataforma para extraer los primeros patterns. La API pública de la librería ya incluye el core i18n (`@vitral/patterns/i18n`), su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`), la capa foundation (`@vitral/patterns/foundation`) y el CSS precompilado (`@vitral/patterns/styles.css`); los patterns reales se construirán sobre esa base. El showcase es el sitio de documentación y preview bilingüe que consume todo lo anterior.
 
 > **En una frase:** el taller ya está armado, con las herramientas instaladas y probadas; los muebles —los patterns reales— se construyen después.
 
@@ -86,7 +86,7 @@ flowchart TB
 
 ### Cómo leer el diagrama
 
-- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Los patterns todavía son placeholder; la librería ya incluye la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado.
+- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Todavía no hay patterns reales extraídos; la librería ya incluye la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado, y el showcase ya documenta cómo consumirlos.
 - **Aliases del workspace:** `@vitral/patterns` (y sus entry points `@vitral/patterns/foundation`, `@vitral/patterns/i18n` y `@vitral/patterns/ngx-translate`) y `@vitral/fixtures` resuelven al código fuente dentro del repo, por eso `showcase` y Storybook compilan sin instalar nada desde npm.
 - **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; todavía no hay CI que los automatice.
 - **Estilos:** Tailwind 3.4 consume en `showcase` y Storybook el mismo archivo de tokens (`projects/patterns/styles/tokens.css`) y el preset compartido (`projects/patterns/tailwind.preset.js`) que la librería; el consumidor externo recibe CSS precompilado en `@vitral/patterns/styles.css`.
@@ -96,9 +96,9 @@ flowchart TB
 
 | Pieza | Ruta | Rol | Estado |
 | --- | --- | --- | --- |
-| `@vitral/patterns` | `projects/patterns/` | Librería publicable | Placeholder + foundation + i18n; lista para recibir patterns |
+| `@vitral/patterns` | `projects/patterns/` | Librería publicable | Bootstrap + foundation + i18n; lista para recibir patterns |
 | `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Escenarios demo y factories deterministas; paquete privado de uso interno |
-| `showcase` | `projects/showcase/` | App Angular de documentación y preview | Funcional con placeholder |
+| `showcase` | `projects/showcase/` | App Angular de documentación y preview | Sitio bilingüe con shell, guía, catálogo, laboratorio y playground |
 | Storybook | `.storybook/` + stories | Laboratorio interno de foundation, i18n y escenarios | Operativo con historias tipadas, axe y Playwright |
 | OpenSpec | `openspec/` | Contexto, specs y changes | Inicializado; bootstrap archivado |
 
@@ -155,6 +155,21 @@ El segundo comando descarga el Chromium que usa `yarn test:storybook`; alcanza c
 | `yarn build:storybook` | Genera el build estático de Storybook en `storybook-static/` |
 | `yarn test:storybook` | Construye Storybook, sirve `storybook-static` en local y ejecuta todas las historias con Playwright headless (incluye `play` y axe) |
 
+## Showcase (sitio de documentación)
+
+`projects/showcase` es un sitio Angular standalone, bilingüe (`es` por defecto, `en`) y con tema claro inicial. El shell aporta landmarks, skip link, foco gestionado al navegar y controles accesibles de locale y tema; las rutas se cargan de forma lazy:
+
+| Ruta | Contenido |
+| --- | --- |
+| `/` | Inicio con accesos a guía, catálogo y laboratorio |
+| `/guia` | Guía de consumo: instalación, `styles.css`, i18n, testing y puente `ngx-translate` |
+| `/patterns` | Catálogo alimentado por el registro `VITRAL_PATTERN_DOCS` (estado vacío accesible hasta extraer patterns) |
+| `/patterns/:id` | Ficha con descripción, playground conectado a fixtures y snippets; id inexistente muestra 404 |
+| `/laboratorio` | Demo de plataforma con `demoScenarios` de `@vitral/fixtures` y foundation |
+| `**` | Página 404 accesible con enlaces al inicio y al catálogo |
+
+La guía completa del showcase vive en [`projects/showcase/README.md`](projects/showcase/README.md): comandos (`yarn start`, `yarn build:showcase`, `yarn test`, `yarn lint`), arquitectura de contenido bilingüe (`src/app/content` con `ShowcaseContentService` derivado de `VitralI18nService.locale`), contrato `PatternDoc`/`PlaygroundControl`/`PatternPreview`, registro `VITRAL_PATTERN_DOCS`, cómo agregar escenarios de un pattern desde `libs/fixtures` y fallback de SPA para hosting estático. El build de producción queda en `dist/showcase/browser/` y debe servirse reescribiendo rutas desconocidas a `/index.html` para que funcionen los deep links.
+
 ## Storybook (laboratorio interno)
 
 Storybook 10.6 con `@storybook/angular` sobre Angular 20 y builder Webpack es el laboratorio interno de Vitral. Registra `@storybook/addon-docs`, `@storybook/addon-a11y` y `@storybook/addon-themes`; no usa el paquete legacy de essentials (eliminado en Storybook 10) ni la integración de Vitest (requiere Angular 21/Vite). La guía completa vive en [`.storybook/README.md`](.storybook/README.md), incluida la sección [Qué logramos con este laboratorio](.storybook/README.md#qué-logramos-con-este-laboratorio).
@@ -183,7 +198,7 @@ yarn test:storybook   # build + servidor local + test-runner headless en todas l
 
 - Usar CSF tipado con `Meta`/`StoryObj` y exports explícitos; las historias viven en `projects/patterns/**/*.stories.ts`, quedan excluidas de `dist/patterns` y no agregan dependencias a `projects/patterns/package.json`.
 - Los textos salen de `@vitral/patterns/i18n` y reaccionan al locale activo; los componentes, de `@vitral/patterns/foundation`; los escenarios demo, de `demoScenarios` en `@vitral/fixtures` resueltos por id.
-- No se permiten placeholders (`PATTERNS_PLACEHOLDER`, `FIXTURES_PLACEHOLDER`), copias locales de datos ni llamadas de red (`fetch`, `HttpClient`, URLs externas).
+- No se permiten marcadores temporales (`PATTERNS_PLACEHOLDER`, `FIXTURES_PLACEHOLDER`), copias locales de datos ni llamadas de red (`fetch`, `HttpClient`, URLs externas).
 - Las interacciones usan `play` y utilidades de `storybook/test` (`expect`, `userEvent`, `fn`); ver `Platform/Foundation/Button › Interactive`. La historia `Platform/Lab/Theme › Theme Smoke` compara `getComputedStyle` antes y después de `.dark`.
 - Criterios de accesibilidad: iconos decorativos con `aria-hidden` cuando acompañan texto; iconos o botones solo-icono con nombre accesible (`[label]` en `VitralIcon`). El fallo de axe o de una aserción se depura desde el panel correspondiente o con el enlace que imprime el runner.
 
@@ -238,8 +253,8 @@ yarn add @vitral/patterns
 ```
 
 ```ts
-// Mientras exista el placeholder del bootstrap:
-import { PATTERNS_PLACEHOLDER } from '@vitral/patterns';
+import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
+import { VitralI18nService, provideVitralI18n } from '@vitral/patterns/i18n';
 ```
 
 El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/forms`) porque son `peerDependencies`, y debe aportar los peers de UI de foundation (`@angular/cdk`, `@ng-icons/core`, `@ng-icons/lucide` y `@spartan-ng/brain`); npm/Yarn instala como dependencias propias `tslib`, `clsx` y `tailwind-merge`. Quien use el puente debe aportar además `@ngx-translate/core` (`>=16 <18`); el core i18n y los patterns no lo requieren. Cuando entren los patterns reales, se exportarán desde `projects/patterns/src/public-api.ts`. Para los estilos, el consumidor importa `@vitral/patterns/styles.css` una sola vez; no necesita Tailwind como dependencia de runtime ni agregar la librería a su `content`. Hasta que existan patterns reales y se confirme el scope, este flujo es el plan de publicación, no un paquete ya disponible.
