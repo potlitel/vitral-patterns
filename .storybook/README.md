@@ -1,16 +1,16 @@
 # Laboratorio de Storybook
 
-Storybook es el laboratorio interno de Vitral para revisar foundation, i18n, temas y escenarios demo sin tocar el backoffice ni el paquete publicado. Usa `@storybook/angular` 10.6.11 sobre Angular 20 con el builder Webpack del workspace y vive fuera de `dist/patterns`.
+Storybook es el laboratorio interno de Vitral para revisar patterns, foundation, i18n, temas y escenarios demo sin tocar el backoffice ni el paquete publicado. Usa `@storybook/angular` 10.6.11 sobre Angular 20 con el builder Webpack del workspace y vive fuera de `dist/patterns`.
 
-Cuando se incorporen nuevos patterns, sus historias vivirán en este laboratorio para poder revisarlos, probarlos y usarlos como material de onboarding para nuevos integrantes. El change deja las bases listas; cada pattern nuevo debe incorporar sus propias historias siguiendo las convenciones de esta guía.
+El primer pattern público (`VitralMultiSelect`) ya tiene sus historias en este laboratorio (`Patterns/MultiSelect`), que sirven como material de onboarding y referencia. Cada pattern nuevo debe incorporar sus propias historias junto al componente siguiendo las convenciones de esta guía.
 
 ## Qué logramos con este laboratorio
 
 Con este change logramos tener un laboratorio interno de componentes funcionando y confiable. En palabras simples:
 
-- Un lugar único para ver los componentes: botones, iconos y escenarios demo se pueden revisar sin levantar la aplicación completa ni tocar el backoffice.
+- Un lugar único para ver los componentes: patterns como `VitralMultiSelect`, botones, iconos y escenarios demo se pueden revisar sin levantar la aplicación completa ni tocar el backoffice.
 - Cambio de idioma y tema en vivo: desde una barra se puede pasar de español a inglés y de tema claro a oscuro, y todo se actualiza al instante, sin recargar.
-- Escenarios de ejemplo reales: se muestran los casos básicos, vacío, cargando, error y muchos ítems usando los datos compartidos del proyecto, no copias sueltas.
+- Escenarios de ejemplo reales: se muestran los casos básicos, vacío, cargando, error y muchos ítems —y en `Patterns/MultiSelect` también preseleccionado— usando los datos compartidos del proyecto, no copias sueltas.
 - Botones y controles que de verdad se prueban: se simula un clic de usuario y se verifica que el resultado visible cambie; además, una historia comprueba que el tema oscuro realmente cambie los colores.
 - Accesibilidad como requisito obligatorio: si un componente tiene un problema de accesibilidad (por ejemplo, un botón con solo un icono y sin nombre para lectores de pantalla), las pruebas fallan automáticamente. De paso corregimos el color del botón destructivo para que tenga buen contraste.
 - Una sola orden para verificar todo: yarn test:storybook prepara el catálogo, lo sirve y revisa todas las historias con un navegador automático. Si algo falla, el comando lo avisa con error.
@@ -54,10 +54,10 @@ En Linux o CI puede requerirse además las dependencias del sistema (`npx playwr
 ## Convenciones para historias
 
 1. **CSF tipado:** usar `Meta<MiComponente>` y `StoryObj<MiComponente>` de `@storybook/angular`, con `title`, `component`, `args` y `argTypes` explícitos. Las historias de escenarios se exportan explícitamente (`export const Basic: Story = ...`), no de forma dinámica, para que el indexador estático las detecte.
-2. **Ubicación:** las historias de foundation viven junto a su componente (`projects/patterns/foundation/src/lib/**/*.stories.ts`); las historias de laboratorio, en `projects/patterns/src/stories/*.stories.ts`. Siguen el glob de Storybook y quedan excluidas de `tsconfig.lib.json` y de `dist/patterns`.
-3. **Textos con i18n:** consumir claves desde `@vitral/patterns/i18n` con `VitralI18nService.t(...)` o `VITRAL_DEFAULT_DICTIONARIES`, sin literales fijos de UI. Para que un texto reaccione al selector de idioma, leer `i18n.t(...)` en la plantilla o derivarlo con `computed()` desde `i18n.locale()` (ver `projects/patterns/src/stories/scenarios.stories.ts`).
-4. **Componentes de foundation:** renderizar `VitralButton`, `VitralIcon` y futuros wrappers desde `@vitral/patterns/foundation`; no importar Spartan, ng-icons ni CDK directamente en historias fuera de foundation.
-5. **Datos con fixtures:** los escenarios demo se resuelven por `id` desde `demoScenarios` de `@vitral/fixtures` y se muestran con título y descripción en el locale activo. No copiar datos localmente, no usar placeholders (`PATTERNS_PLACEHOLDER`, `FIXTURES_PLACEHOLDER`) y no hacer llamadas de red (`fetch`, `HttpClient`, URLs externas).
+2. **Ubicación:** las historias de patterns y foundation viven junto a su componente (`projects/patterns/src/lib/**/*.stories.ts`, por ejemplo `multi-select/vitral-multi-select.stories.ts`, y `projects/patterns/foundation/src/lib/**/*.stories.ts`); las historias de laboratorio, en `projects/patterns/src/stories/*.stories.ts`. Siguen el glob de Storybook y quedan excluidas de `tsconfig.lib.json` y de `dist/patterns`.
+3. **Textos con i18n:** consumir claves desde `@vitral/patterns/i18n` con `VitralI18nService.t(...)` o `VITRAL_DEFAULT_DICTIONARIES`, sin literales fijos de UI. Para que un texto reaccione al selector de idioma, leer `i18n.t(...)` en la plantilla o derivarlo con `computed()` desde `i18n.locale()` (ver `projects/patterns/src/stories/scenarios.stories.ts` y `multi-select/vitral-multi-select.stories.ts`).
+4. **Componentes de patterns y foundation:** renderizar el pattern desde `@vitral/patterns` y los wrappers desde `@vitral/patterns/foundation`; no importar Spartan, ng-icons ni CDK directamente en historias fuera de foundation.
+5. **Datos con fixtures:** los escenarios se resuelven por `id` desde la colección correspondiente de `@vitral/fixtures` (`demoScenarios` para laboratorio, `multiSelectScenarios` para `Patterns/MultiSelect`) y se muestran con título y descripción en el locale activo. No copiar datos localmente, no usar marcadores temporales y no hacer llamadas de red (`fetch`, `HttpClient`, URLs externas).
 6. **Tema:** las superficies usan clases semánticas (`bg-background`, `bg-card`, `text-foreground`, `border-border`, etc.) para que `light`/`dark` se refleje solo con tokens. Evitar colores hardcodeados.
 
 ## Interacciones con `storybook/test`
@@ -85,6 +85,7 @@ Referencias reales en el catálogo:
 
 - `Platform/Foundation/Button › Interactive`: usa `userEvent.click`, `fn()` y afirma un cambio visible en el host.
 - `Platform/Lab/Theme › Theme Smoke`: compara `getComputedStyle(...).backgroundColor` de una superficie antes y después de agregar `.dark` al elemento raíz.
+- `Patterns/MultiSelect › SearchAndSelect` y `KeyboardNavigation`: montan un host con `FormControl<VitralMultiSelectValue[]>` y `multiSelectScenarios`, y verifican búsqueda, selección, botón de quitar, contador, teclado y `Escape` con foco de vuelta en el trigger. El host presenta el escenario localizado, cantidad de ítems, resumen de seleccionados, atajos de teclado e inspector en vivo con el JSON del `FormControl` y el registro de `selectionChange`.
 
 Un fallo de `play` hace fallar `yarn test:storybook` con código distinto de cero.
 

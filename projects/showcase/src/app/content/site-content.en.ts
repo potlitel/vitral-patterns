@@ -50,7 +50,7 @@ export const SITE_CONTENT_EN: SiteContent = {
       },
       statusTitle: 'Current status',
       statusText:
-        'The catalog is published as real patterns are extracted. Until then, the guide and the lab show the full platform in both languages.',
+        'The catalog now includes its first pattern, Multi select, with an entry, playground and snippets. The guide and the lab complete the platform in both languages.',
     },
     guide: {
       documentTitle: 'Consumption guide — Vitral Patterns',
@@ -281,6 +281,40 @@ bootstrapApplication(AppComponent, {
     controlsLegend: 'Scenario controls',
     previewTitle: 'Live preview',
     noScenarios: 'There are no scenarios available for this playground.',
+  },
+  previews: {
+    multiSelect: {
+      title: 'Ports and terminals',
+      subtitle:
+        'Pick destinations with search, keyboard and removable chips; every change is reflected in the FormControl.',
+      inspectorTitle: 'Live inspector',
+      fieldLabel: 'Destination ports',
+      fieldHelper:
+        'Type to filter by city or terminal. You can select more than one destination.',
+      emptyDatasetNotice:
+        'This scenario has no sites available; open the list to see the pattern empty state.',
+      selectedTitle: 'Current selection',
+      selectedEmpty: 'No destinations selected yet.',
+      selectedCount: '{{selected}} of {{total}} selected',
+      controlTitle: 'FormControl value',
+      controlHint: 'The array updates on every change emitted by the pattern.',
+      eventsTitle: 'selectionChange events',
+      eventsCount: 'Emitted: {{count}}',
+      eventsEmpty: 'Open the list and pick a destination to see the activity.',
+      eventEntry: 'Event #{{index}}',
+      statusActive: 'Enabled',
+      statusDisabled: 'Disabled',
+      disabledNotice:
+        'The control is disabled from the playground controls and keeps its current selection.',
+      keyboardTitle: 'Keyboard shortcuts',
+      keyboardNavigate: '↑ ↓ Navigate',
+      keyboardSelect: 'Enter Select',
+      keyboardClose: 'Esc Close',
+      keyboardSearch: 'Type Search',
+      datasetNote:
+        'Sample data: synthetic port catalog from @vitral/fixtures; not real operational data.',
+      itemsUnit: 'sites',
+    },
   },
   codeBlock: {
     copyAction: 'Copy code',

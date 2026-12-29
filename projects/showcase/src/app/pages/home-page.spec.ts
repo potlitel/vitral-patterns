@@ -25,6 +25,8 @@ describe('HomePage', () => {
     expect(text).toContain(SITE_CONTENT.es.pages.home.cards.guide.title);
     expect(text).toContain(SITE_CONTENT.es.pages.home.cards.patterns.title);
     expect(text).toContain(SITE_CONTENT.es.pages.home.cards.lab.title);
+    expect(text).toContain(SITE_CONTENT.es.pages.home.statusText);
+    expect(SITE_CONTENT.es.pages.home.statusText).toContain('Selección múltiple');
     expect(text).not.toContain('PATTERNS_PLACEHOLDER');
     expect(text).not.toContain('FIXTURES_PLACEHOLDER');
     expect(text).not.toContain('Foundation smoke');
@@ -49,5 +51,7 @@ describe('HomePage', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain(SITE_CONTENT.en.pages.home.title);
     expect(text).toContain(SITE_CONTENT.en.pages.home.cards.guide.title);
+    expect(text).toContain(SITE_CONTENT.en.pages.home.statusText);
+    expect(SITE_CONTENT.en.pages.home.statusText).toContain('Multi select');
   });
 });

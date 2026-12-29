@@ -1,18 +1,122 @@
 # @vitral/patterns
 
-Librería Angular de patterns reutilizables de la marca Vitral. El paquete incluye el placeholder de bootstrap, el core de internacionalización y la capa foundation de UI; los patterns se incorporan en los siguientes changes.
+Librería Angular de patterns reutilizables de la marca Vitral. El paquete incluye el primer pattern público `VitralMultiSelect` (`multi-select`), el core de internacionalización y la capa foundation de UI; los patterns nuevos se incorporan sobre esta base.
 
 ## Entry points
 
 | Import | Contenido | Dependencias |
 | --- | --- | --- |
-| `@vitral/patterns` | Placeholder y futuros patterns | Angular |
+| `@vitral/patterns` | `VitralMultiSelect` y tipos públicos del pattern (`VitralMultiSelectValue`, `VitralMultiSelectItem`) | Angular |
 | `@vitral/patterns/foundation` | Capa técnica de UI: wrappers y utilidades propias, tokens semánticos y preset Tailwind compartido | Angular + peers de UI de foundation |
 | `@vitral/patterns/i18n` | Core i18n: diccionarios `es`/`en`, locale reactivo, fallback, interpolación, overrides y helper de testing | Angular |
 | `@vitral/patterns/ngx-translate` | Puente opcional que registra y sincroniza los diccionarios con `ngx-translate` | Core i18n + `@ngx-translate/core` (`>=16 <18`, peer opcional) |
 | `@vitral/patterns/styles.css` | CSS precompilado de la librería: tokens claro/oscuro y utilidades usadas por los wrappers, sin preflight de Tailwind | Ninguna (solo CSS) |
 
 El entry point `@vitral/patterns/i18n` no importa `@ngx-translate/core` ni `@ngx-translate/http-loader`. Solo el puente puede importar `@ngx-translate/core`.
+
+
+## Pattern `multi-select`
+
+`VitralMultiSelect` es el primer pattern público de la librería. Es un componente standalone con `ChangeDetectionStrategy.OnPush`, selector `vitral-multi-select`, implementa `ControlValueAccessor` para Reactive Forms y se estiliza solo con clases semánticas estáticas y tokens de foundation.
+
+### API
+
+```ts
+import {
+  VitralMultiSelect,
+  type VitralMultiSelectItem,
+  type VitralMultiSelectValue,
+} from '@vitral/patterns';
+```
+
+| Miembro | Tipo | Default | Descripción |
+| --- | --- | --- | --- |
+| `items` | `input.required<readonly VitralMultiSelectItem[]>()` | — | Lista de objetos de dominio; cada ítem debe tener una clave de label y una de valor únicos |
+| `bindLabel` | `input<string>()` | `'name'` | Propiedad del ítem que se muestra como texto de opción y chip |
+| `bindValue` | `input<string>()` | `'id'` | Propiedad del ítem cuyo valor (`string` o `number`) se emite |
+| `placeholder` | `input<string>()` | `undefined` | Texto opcional; si está vacío o ausente usa `vitral.multiSelect.placeholder` |
+| `ariaLabel` | `input<string>()` | `undefined` | Contexto para el nombre accesible del trigger; si se omite, el nombre sale del texto visible |
+| `selectionChange` | `output<VitralMultiSelectValue[]>()` | — | Emite el mismo arreglo nuevo que se notifica a `onChange` del `FormControl` |
+
+`VitralMultiSelectValue` es `string | number` y `VitralMultiSelectItem` es `object`. El componente implementa `ControlValueAccessor`: `writeValue` normaliza `null`/`undefined` a `[]` y deduplica valores sin emitir cambios; `registerOnChange` recibe el arreglo al seleccionar o quitar; `registerOnTouched` se invoca al cerrar el panel tras una interacción o al perder el foco fuera del componente; `setDisabledState` deshabilita el trigger y los botones de quitar, bloquea la interacción y conserva el valor.
+
+El atributo `aria-label` del trigger combina `ariaLabel` con el texto visible (placeholder o contador) para cumplir WCAG 2.5.3 *Label in Name* y la regla `label-content-name-mismatch` de axe; el listbox tiene su propio nombre accesible con `vitral.multiSelect.listLabel`.
+
+### Uso con Reactive Forms
+
+```ts
+import { Component, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+
+import {
+  VitralMultiSelect,
+  type VitralMultiSelectItem,
+  type VitralMultiSelectValue,
+} from '@vitral/patterns';
+import { provideVitralI18n } from '@vitral/patterns/i18n';
+
+@Component({
+  selector: 'app-ports',
+  imports: [ReactiveFormsModule, VitralMultiSelect],
+  template: `
+    <vitral-multi-select
+      [items]="ports()"
+      bindLabel="name"
+      bindValue="id"
+      ariaLabel="Puertos"
+      placeholder="Elegí tus puertos"
+      [formControl]="portsControl"
+      (selectionChange)="onSelection($event)"
+    />
+  `,
+})
+export class PortsComponent {
+  readonly ports = signal<readonly VitralMultiSelectItem[]>([
+    { id: 'ar-bue', name: 'Buenos Aires' },
+    { id: 'cl-scl', name: 'Santiago' },
+  ]);
+  readonly portsControl = new FormControl<VitralMultiSelectValue[]>([], {
+    nonNullable: true,
+  });
+
+  onSelection(values: VitralMultiSelectValue[]): void {
+    console.log(values);
+  }
+}
+```
+
+Recordá importar `@vitral/patterns/styles.css` una sola vez en la aplicación y registrar `provideVitralI18n()` en `app.config.ts`.
+
+### Comportamiento, accesibilidad y teclado
+
+- El trigger muestra el placeholder traducido o el contador `selectedCount`; los chips se ordenan según `items` y cada uno permite quitar su selección.
+- El panel abre con foco en el buscador y filtra por `includes` insensible a mayúsculas sobre el label; sin coincidencias o con `items` vacío muestra `vitral.multiSelect.noItems`. Al cerrar se limpia la búsqueda.
+- Semántica ARIA: trigger con `aria-haspopup="listbox"`, `aria-expanded` y `aria-controls`; panel con `role="listbox"` y `aria-multiselectable="true"`; opciones con `role="option"` y `aria-selected`; búsqueda con `aria-label` de `vitral.common.search`, `aria-controls` y `aria-activedescendant`; botones de quitar con `aria-label` de `vitral.multiSelect.removeItem`.
+- Teclado: Enter, Espacio, ArrowDown o ArrowUp abren el panel y enfocan la búsqueda; ArrowDown/ArrowUp mueven la opción activa; Enter/Espacio alternan la opción activa; Escape cierra y devuelve el foco al trigger; Tab sale del control. Un click fuera o un `focusout` fuera del host cierran el panel sin perder las selecciones.
+- Los iconos usan exclusivamente `VitralIcon` decorativo (`chevronDown`/`chevronUp`, `check`, `x`), sin imports de Spartan, ng-icons ni CDK.
+- El panel está posicionado con `absolute` dentro del host (sin portal en v1); si el componente vive dentro de un ancestro con `overflow: hidden`, el panel puede recortarse.
+
+### Internacionalización
+
+Todas las claves del pattern viven en `projects/patterns/i18n/src/lib/dictionaries/vitral-multi-select.dictionary.ts` y se fusionan con los diccionarios por defecto `es`/`en`:
+
+| Clave | `es` | `en` |
+| --- | --- | --- |
+| `vitral.multiSelect.placeholder` | `Seleccionar` | `Select` |
+| `vitral.multiSelect.selectedCount` | `{{count}} seleccionados` | `{{count}} selected` |
+| `vitral.multiSelect.noItems` | `No se encontraron elementos` | `No items found` |
+| `vitral.multiSelect.removeItem` | `Quitar {{label}}` | `Remove {{label}}` |
+| `vitral.multiSelect.listLabel` | `Opciones` | `Options` |
+
+La búsqueda reutiliza `vitral.common.search` (`Buscar`/`Search`). El componente llama a `VitralI18nService.t()` desde señales `computed`, por lo que todos los textos visibles y accesibles se actualizan al cambiar de locale sin recargar. Las claves se pueden sobrescribir con `provideVitralI18n({ overrides: ... })`.
+
+### Estilos y tokens
+
+El pattern no tiene bloque `styles` ni usa `@apply`: aplica clases semánticas estáticas (`border-input`, `bg-background`, `focus-visible:ring-ring`, `bg-popover`, `border-border`, `shadow-lg`, `max-h-60`, `bg-accent`, `text-accent-foreground`, `bg-primary`, `text-primary-foreground`, `text-muted-foreground`) y tokens de foundation. `yarn build:patterns` escanea la plantilla y publica las utilidades necesarias en `@vitral/patterns/styles.css`, que conserva los tokens claro/oscuro sin preflight de Tailwind; agregar o quitar `.dark` en la raíz cambia la apariencia sin recompilar.
+
+### Storybook y fixtures
+
+Las stories del pattern viven junto al componente en `projects/patterns/src/lib/multi-select/vitral-multi-select.stories.ts`, bajo el título `Patterns/MultiSelect`, usando `multiSelectScenarios` de `@vitral/fixtures` (`basic`, `empty`, `many-items`, `preselected`) y con pruebas `play` de búsqueda/selección/quitar y teclado/Escape. El host muestra el escenario localizado, cantidad de ítems, seleccionados, atajos de teclado e inspector en vivo con el valor del `FormControl` y los eventos `selectionChange`. La ficha y el playground están en el showcase (`/patterns/multi-select`). El código publicado del pattern no importa `@vitral/fixtures`.
 
 ## Foundation (capa técnica de UI)
 
@@ -266,7 +370,7 @@ El build de `ng-packagr` genera el Angular Package Format en `dist/patterns`, in
 yarn test
 ```
 
-Incluye las specs del core i18n, las del puente y el chequeo de fronteras que falla si `@ngx-translate/core` se importa fuera de `projects/patterns/ngx-translate`.
+Incluye las specs del pattern `multi-select`, las del core i18n, las del puente y el chequeo de fronteras que falla si `@ngx-translate/core` se importa fuera de `projects/patterns/ngx-translate`.
 
 ## Publishing
 

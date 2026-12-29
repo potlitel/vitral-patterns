@@ -1,13 +1,19 @@
 import type { VitralDictionary, VitralLocale } from '../vitral-i18n.types';
 import { VITRAL_LOCALES } from '../vitral-i18n.types';
 import { VITRAL_COMMON_EN, VITRAL_COMMON_ES } from './vitral-common.dictionary';
+import {
+  VITRAL_MULTI_SELECT_EN,
+  VITRAL_MULTI_SELECT_ES,
+} from './vitral-multi-select.dictionary';
 
 const VITRAL_ES_DICTIONARY = {
   ...VITRAL_COMMON_ES,
+  ...VITRAL_MULTI_SELECT_ES,
 } as const;
 
 const VITRAL_EN_DICTIONARY = {
   ...VITRAL_COMMON_EN,
+  ...VITRAL_MULTI_SELECT_EN,
 } as const;
 
 export type VitralTranslationKey = keyof typeof VITRAL_ES_DICTIONARY;

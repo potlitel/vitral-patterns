@@ -121,6 +121,38 @@ export interface PlaygroundContent {
   readonly noScenarios: string;
 }
 
+export interface MultiSelectPreviewContent {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly inspectorTitle: string;
+  readonly fieldLabel: string;
+  readonly fieldHelper: string;
+  readonly emptyDatasetNotice: string;
+  readonly selectedTitle: string;
+  readonly selectedEmpty: string;
+  readonly selectedCount: string;
+  readonly controlTitle: string;
+  readonly controlHint: string;
+  readonly eventsTitle: string;
+  readonly eventsCount: string;
+  readonly eventsEmpty: string;
+  readonly eventEntry: string;
+  readonly statusActive: string;
+  readonly statusDisabled: string;
+  readonly disabledNotice: string;
+  readonly keyboardTitle: string;
+  readonly keyboardNavigate: string;
+  readonly keyboardSelect: string;
+  readonly keyboardClose: string;
+  readonly keyboardSearch: string;
+  readonly datasetNote: string;
+  readonly itemsUnit: string;
+}
+
+export interface PreviewContent {
+  readonly multiSelect: MultiSelectPreviewContent;
+}
+
 export interface CodeBlockContent {
   readonly copyAction: string;
   readonly copyLabel: string;
@@ -149,5 +181,6 @@ export interface SiteContent {
     readonly notFound: NotFoundContent;
   };
   readonly playground: PlaygroundContent;
+  readonly previews: PreviewContent;
   readonly codeBlock: CodeBlockContent;
 }

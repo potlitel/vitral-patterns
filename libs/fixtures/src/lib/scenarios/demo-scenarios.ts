@@ -20,8 +20,8 @@ export const demoScenarios: VitralScenarioCollection<DemoScenarioData> = deepFre
     id: 'basic',
     title: { es: 'Básico', en: 'Basic' },
     description: {
-      es: 'Lista con seis elementos de ejemplo en estado listo.',
-      en: 'List with six sample items in a ready state.',
+      es: 'Seis sitios portuarios de ejemplo en estado listo.',
+      en: 'Six sample port sites in a ready state.',
     },
     data: {
       state: 'ready',
@@ -32,8 +32,8 @@ export const demoScenarios: VitralScenarioCollection<DemoScenarioData> = deepFre
     id: 'empty',
     title: { es: 'Vacío', en: 'Empty' },
     description: {
-      es: 'Lista sin elementos para representar el estado vacío.',
-      en: 'List without items to represent the empty state.',
+      es: 'Lista sin sitios portuarios para representar el estado vacío.',
+      en: 'List without port sites to represent the empty state.',
     },
     data: {
       state: 'ready',
@@ -44,8 +44,8 @@ export const demoScenarios: VitralScenarioCollection<DemoScenarioData> = deepFre
     id: 'loading',
     title: { es: 'Cargando', en: 'Loading' },
     description: {
-      es: 'Estado de carga sin elementos disponibles.',
-      en: 'Loading state with no items available.',
+      es: 'Estado de carga sin sitios portuarios disponibles.',
+      en: 'Loading state with no port sites available.',
     },
     data: {
       state: 'loading',
@@ -56,8 +56,8 @@ export const demoScenarios: VitralScenarioCollection<DemoScenarioData> = deepFre
     id: 'error',
     title: { es: 'Error', en: 'Error' },
     description: {
-      es: 'Estado de error sin elementos disponibles.',
-      en: 'Error state with no items available.',
+      es: 'Estado de error sin sitios portuarios disponibles.',
+      en: 'Error state with no port sites available.',
     },
     data: {
       state: 'error',
@@ -68,8 +68,8 @@ export const demoScenarios: VitralScenarioCollection<DemoScenarioData> = deepFre
     id: 'many-items',
     title: { es: 'Muchos ítems', en: 'Many items' },
     description: {
-      es: 'Lista con cincuenta elementos de ejemplo en estado listo.',
-      en: 'List with fifty sample items in a ready state.',
+      es: 'Lista con cincuenta sitios portuarios de ejemplo en estado listo.',
+      en: 'List with fifty sample port sites in a ready state.',
     },
     data: {
       state: 'ready',

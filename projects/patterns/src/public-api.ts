@@ -2,4 +2,8 @@
  * Public API Surface of @vitral/patterns
  */
 
-export * from './lib/patterns-placeholder';
+export { VitralMultiSelect } from './lib/multi-select/vitral-multi-select';
+export type {
+  VitralMultiSelectItem,
+  VitralMultiSelectValue,
+} from './lib/multi-select/vitral-multi-select';

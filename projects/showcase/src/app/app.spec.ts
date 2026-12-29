@@ -6,6 +6,7 @@ import { provideVitralI18n } from '@vitral/patterns/i18n';
 import { App } from './app';
 import { routes } from './app.routes';
 import { SITE_CONTENT } from './content/site-content';
+import { multiSelectPatternDoc } from './docs/multi-select.doc';
 import { VITRAL_PATTERN_DOCS } from './docs/pattern-doc.registry';
 import { createSamplePatternDoc } from './testing/pattern-doc.fixture';
 
@@ -186,5 +187,87 @@ describe('App con registro de patterns', () => {
     expect(currentH1(element)).toBe(SITE_CONTENT.es.pages.notFound.title);
     expect(document.title).toBe(SITE_CONTENT.es.pages.notFound.documentTitle);
     expect(element.querySelector('main a[href="/patterns"]')).not.toBeNull();
+  });
+});
+
+describe('App con el catálogo real de multi-select', () => {
+  const esTitle = 'Selección múltiple';
+  const enTitle = 'Multi select';
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideVitralI18n(),
+        provideRouter(routes, withComponentInputBinding()),
+        { provide: VITRAL_PATTERN_DOCS, useValue: [multiSelectPatternDoc] },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    document.documentElement.classList.remove('dark');
+    document.documentElement.lang = 'es';
+  });
+
+  async function renderApp() {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const element = fixture.nativeElement as HTMLElement;
+
+    return {
+      fixture,
+      element,
+      async navigate(url: string): Promise<void> {
+        await router.navigateByUrl(url);
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+    };
+  }
+
+  it('muestra la ficha de multi-select en el catálogo y en su ruta en es y en', async () => {
+    const { fixture, element, navigate } = await renderApp();
+
+    await navigate('/patterns');
+    expect(element.textContent).toContain(esTitle);
+    expect(element.querySelector('a[href="/patterns/multi-select"]')).not.toBeNull();
+
+    await navigate('/patterns/multi-select');
+    expect(currentH1(element)).toBe(esTitle);
+    expect(element.textContent).toContain(multiSelectPatternDoc.description.es);
+    expect(document.title).toBe(`${esTitle} — ${SITE_CONTENT.es.pages.patternDetail.documentTitleSuffix}`);
+    expect(element.querySelector('app-playground')).not.toBeNull();
+    expect(element.querySelectorAll('app-code-block').length).toBe(2);
+    expect(element.querySelector('app-multi-select-preview')).not.toBeNull();
+    expect(element.querySelector('[data-testid="multi-select-items"]')?.textContent?.trim()).toBe('6');
+    expect(element.querySelector('[data-testid="playground-preview"]')).not.toBeNull();
+
+    const englishButton = element.querySelector<HTMLButtonElement>('button[aria-label="English"]');
+    expect(englishButton).not.toBeNull();
+    englishButton?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(currentH1(element)).toBe(enTitle);
+    expect(element.textContent).toContain(multiSelectPatternDoc.description.en);
+    expect(element.textContent).toContain('Playground');
+    expect(element.textContent).toContain(SITE_CONTENT.en.previews.multiSelect.title);
+    expect(element.querySelector('app-code-block')?.textContent).toContain('VitralMultiSelect');
+    const trigger = element.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]');
+    expect(trigger?.textContent?.trim()).toBe('Select');
+    expect(trigger?.getAttribute('aria-label')).toContain(
+      SITE_CONTENT.en.previews.multiSelect.fieldLabel,
+    );
+    expect(
+      element.querySelector('[data-testid="multi-select-status"]')?.textContent?.trim(),
+    ).toBe(SITE_CONTENT.en.previews.multiSelect.statusActive);
+
+    await navigate('/patterns');
+    expect(element.textContent).toContain(enTitle);
+    expect(element.querySelector('a[href="/patterns/multi-select"]')).not.toBeNull();
   });
 });

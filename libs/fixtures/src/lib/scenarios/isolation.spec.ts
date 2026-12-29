@@ -39,7 +39,7 @@ describe('aislamiento de demoScenarios', () => {
     }).toThrow();
 
     expect(demoScenarios[0].title.es).toBe('Básico');
-    expect(demoScenarios[0].data.items[0].name).toBe('Elemento 001');
+    expect(demoScenarios[0].data.items[0].name).toBe('Puerto de Buenos Aires');
     expect(JSON.parse(JSON.stringify(demoScenarios))).toEqual(snapshot);
   });
 });

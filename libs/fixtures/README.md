@@ -41,18 +41,32 @@ type VitralScenarioCollection<TData> = readonly VitralScenario<TData>[];
 | `error` | Error / Error | `error` | 0 |
 | `many-items` | Muchos ítems / Many items | `ready` | 50 |
 
-El modelo demo es de plataforma/ejemplo (`DemoItem`: `id`, `name`, `category`, `status`) y no se exporta desde `@vitral/patterns`.
+El modelo demo es de plataforma/ejemplo (`DemoItem`: `id`, `name`, `category`, `status`) y no se exporta desde `@vitral/patterns`. Los nombres son sitios portuarios ilustrativos (`Puerto de Buenos Aires`, `Terminal Norte · Rosario`, …); las categorías (`Granos`, `Contenedores`, `Cargas generales`) y los estados (`active`, `inactive`, `pending`) se asignan con el PRNG sembrado.
+
+### Colección multi-select
+
+`multiSelectScenarios` es una `VitralScenarioCollection<MultiSelectScenarioData>` congelada en profundidad, con payload `{ items, selectedValues }`:
+
+| `id` | `title.es` / `title.en` | `data.items` | `data.selectedValues` |
+| --- | --- | --- | --- |
+| `basic` | Básico / Basic | 6 | `[]` |
+| `empty` | Vacío / Empty | 0 | `[]` |
+| `many-items` | Muchos ítems / Many items | 50 | `[]` |
+| `preselected` | Preseleccionado / Preselected | 6 | primeros 2 ids |
+
+Los ítems se generan con `createMultiSelectItems({ seed, count })` a partir del catálogo portuario sintético compartido (`src/lib/factories/port-catalog.ts`), que combina ciudades y terminales de ejemplo. La semilla decide el orden y los nombres visibles; los ids quedan estables por índice (`multi-001`, `multi-002`, …). Al pedir más de 50 ítems el catálogo se recicla con sufijos numéricos para conservar nombres únicos.
 
 ## Determinismo e inmutabilidad
 
-- **`createDemoItems({ seed, count })`:** factory determinista basada en un PRNG interno sembrado (mulberry32). La misma semilla y cantidad producen siempre datos profundamente iguales; otra semilla cambia el contenido manteniendo la estructura. Los ids se generan por índice (`demo-001`, `demo-002`, …) y son únicos.
+- **`createDemoItems({ seed, count })`:** factory determinista basada en un PRNG interno sembrado (mulberry32). La misma semilla y cantidad producen siempre datos profundamente iguales; otra semilla cambia categorías y estados manteniendo la estructura y los nombres por índice. Los ids se generan por índice (`demo-001`, `demo-002`, …) y son únicos.
+- **`createMultiSelectItems({ seed, count })`:** factory determinista que baraja el catálogo portuario con el PRNG sembrado. La misma semilla y cantidad producen los mismos datos; otra semilla cambia los nombres manteniendo ids estables por índice. Devuelve un arreglo nuevo y mutable.
 - **Sin fuentes no controladas:** el paquete no usa aleatoriedad no sembrada, fecha actual, identificadores aleatorios sin semilla ni librerías externas de generación de datos. No importa clientes de API, capas de datos remotas ni dependencias de red.
-- **Factories frescas:** `createDemoItems` devuelve un arreglo nuevo y mutable en cada llamada para que el consumidor pueda adaptarlo.
-- **Escenarios congelados:** `demoScenarios` y cada nivel de su payload están congelados en profundidad con `deepFreeze`. Un intento de mutación del consumidor no altera lo que recibe una lectura posterior; para datos mutables se usa la factory.
+- **Factories frescas:** `createDemoItems` y `createMultiSelectItems` devuelven un arreglo nuevo y mutable en cada llamada para que el consumidor pueda adaptarlo.
+- **Escenarios congelados:** `demoScenarios`, `multiSelectScenarios` y cada nivel de su payload están congelados en profundidad con `deepFreeze`. Un intento de mutación del consumidor no altera lo que recibe una lectura posterior; para datos mutables se usa la factory.
 
 ## Datos sintéticos
 
-Todos los datos son inventados y genéricos (`Elemento 01`, `Categoría A`, etc.). No contienen información personal, nombres de clientes ni datos de producción. Si un pattern futuro necesita correos o dominios, se usan dominios reservados como `.test` o `.example`. Las fechas, si hacen falta, se representan con constantes ISO fijas.
+Todos los datos son inventados e ilustrativos (`Puerto de Buenos Aires`, `Terminal Norte · Rosario`, `Granos`, etc.). No representan información operativa real ni contienen información personal, nombres de clientes ni datos de producción. Si un pattern futuro necesita correos o dominios, se usan dominios reservados como `.test` o `.example`. Las fechas, si hacen falta, se representan con constantes ISO fijas.
 
 ## Cómo agregar escenarios de un pattern nuevo
 
@@ -82,6 +96,6 @@ Se inspeccionaron `libs/fixtures/src` y `dist/fixtures`:
 
 - Sin imports de clientes de API, capas de datos remotas, librerías externas de generación de datos ni APIs de red.
 - Sin usos de aleatoriedad no sembrada ni de la fecha actual en la construcción de escenarios; el único PRNG es el helper sembrado de `src/lib/factories/prng.ts`.
-- Sin datos personales, de clientes ni de producción; nombres, categorías y estados son sintéticos.
+- Sin datos personales, de clientes ni de producción; los nombres portuarios son ilustrativos y las categorías/estados son sintéticos.
 - `dist/fixtures/package.json` se genera con `"private": true` y descripción de paquete interno.
 - El build de `@vitral/patterns` no declara ni incluye `@vitral/fixtures`.

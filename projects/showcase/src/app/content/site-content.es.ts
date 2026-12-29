@@ -50,7 +50,7 @@ export const SITE_CONTENT_ES: SiteContent = {
       },
       statusTitle: 'Estado actual',
       statusText:
-        'El catálogo se publica a medida que se extraen los patterns reales. Hasta entonces, la guía y el laboratorio muestran la plataforma completa en ambos idiomas.',
+        'El catálogo ya incluye su primer pattern, Selección múltiple, con ficha, playground y snippets. La guía y el laboratorio completan la plataforma en ambos idiomas.',
     },
     guide: {
       documentTitle: 'Guía de consumo — Vitral Patterns',
@@ -281,6 +281,40 @@ bootstrapApplication(AppComponent, {
     controlsLegend: 'Controles del escenario',
     previewTitle: 'Vista previa en vivo',
     noScenarios: 'No hay escenarios disponibles para este playground.',
+  },
+  previews: {
+    multiSelect: {
+      title: 'Puertos y terminales',
+      subtitle:
+        'Elegí destinos con búsqueda, teclado y chips removibles; cada cambio queda reflejado en el FormControl.',
+      inspectorTitle: 'Inspección en vivo',
+      fieldLabel: 'Puertos de destino',
+      fieldHelper:
+        'Escribí para filtrar por ciudad o terminal. Podés seleccionar más de un destino.',
+      emptyDatasetNotice:
+        'Este escenario no tiene sitios disponibles; abrí la lista para ver el estado vacío del pattern.',
+      selectedTitle: 'Selección actual',
+      selectedEmpty: 'Todavía no hay destinos seleccionados.',
+      selectedCount: '{{selected}} de {{total}} seleccionados',
+      controlTitle: 'Valor del FormControl',
+      controlHint: 'El arreglo se actualiza con cada cambio emitido por el pattern.',
+      eventsTitle: 'Eventos selectionChange',
+      eventsCount: 'Emitidos: {{count}}',
+      eventsEmpty: 'Abrí la lista y elegí un destino para ver la actividad.',
+      eventEntry: 'Evento #{{index}}',
+      statusActive: 'Habilitado',
+      statusDisabled: 'Deshabilitado',
+      disabledNotice:
+        'El control está deshabilitado desde los controles del playground y conserva la selección actual.',
+      keyboardTitle: 'Atajos de teclado',
+      keyboardNavigate: '↑ ↓ Navegar',
+      keyboardSelect: 'Enter Elegir',
+      keyboardClose: 'Esc Cerrar',
+      keyboardSearch: 'Escribir Buscar',
+      datasetNote:
+        'Datos de ejemplo: catálogo portuario sintético de @vitral/fixtures; no son datos operativos reales.',
+      itemsUnit: 'sitios',
+    },
   },
   codeBlock: {
     copyAction: 'Copiar código',

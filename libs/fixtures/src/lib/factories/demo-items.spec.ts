@@ -19,17 +19,20 @@ describe('createDemoItems', () => {
     expect(second.map((item) => item.name)).toEqual(first.map((item) => item.name));
   });
 
-  it('genera ids únicos y nombres sintéticos con índice estable', () => {
+  it('genera ids únicos y sitios portuarios de ejemplo con índice estable', () => {
     const items = createDemoItems({ seed: 7, count: 50 });
     const ids = new Set(items.map((item) => item.id));
+    const names = new Set(items.map((item) => item.name));
 
     expect(items).toHaveSize(50);
     expect(ids.size).toBe(50);
+    expect(names.size).toBe(50);
     expect(items[0].id).toBe('demo-001');
-    expect(items[0].name).toBe('Elemento 001');
+    expect(items[0].name).toBe('Puerto de Buenos Aires');
     expect(items[49].id).toBe('demo-050');
     for (const item of items) {
-      expect(item.category).toMatch(/^Categoría [A-C]$/);
+      expect(item.name).not.toMatch(/^Elemento \d{3}$/);
+      expect(item.category).toMatch(/^(Granos|Contenedores|Cargas generales)$/);
       expect(['active', 'inactive', 'pending']).toContain(item.status);
     }
   });

@@ -2,9 +2,9 @@
 
 Workspace Angular 20 para la paleta de patterns reutilizables de la marca **Vitral**. Este repositorio concentra la librería publicable, el showcase de documentación y preview, los fixtures compartidos, Storybook y el tooling de calidad, con OpenSpec como fuente de especificaciones desde el primer commit.
 
-El workspace deja lista la plataforma para extraer los primeros patterns. La API pública de la librería ya incluye el core i18n (`@vitral/patterns/i18n`), su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`), la capa foundation (`@vitral/patterns/foundation`) y el CSS precompilado (`@vitral/patterns/styles.css`); los patterns reales se construirán sobre esa base. El showcase es el sitio de documentación y preview bilingüe que consume todo lo anterior.
+El workspace ya tiene su primer pattern real: la API pública de la librería incluye `VitralMultiSelect` (`multi-select`) en `@vitral/patterns`, además del core i18n (`@vitral/patterns/i18n`), su puente opcional a ngx-translate (`@vitral/patterns/ngx-translate`), la capa foundation (`@vitral/patterns/foundation`) y el CSS precompilado (`@vitral/patterns/styles.css`). El showcase es el sitio de documentación y preview bilingüe que consume todo lo anterior, con ficha y playground en `/patterns/multi-select`.
 
-> **En una frase:** el taller ya está armado, con las herramientas instaladas y probadas; los muebles —los patterns reales— se construyen después.
+> **En una frase:** el taller está armado y el primer mueble —`VitralMultiSelect`— ya está terminado, documentado y probado; los siguientes patterns se construyen sobre esa base.
 
 ## Cómo funciona el proyecto
 
@@ -86,7 +86,7 @@ flowchart TB
 
 ### Cómo leer el diagrama
 
-- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. Todavía no hay patterns reales extraídos; la librería ya incluye la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado, y el showcase ya documenta cómo consumirlos.
+- **Código fuente:** `projects/patterns` contiene lo que se publica; `libs/fixtures` aporta datos y escenarios; `projects/showcase` y las stories muestran el resultado. El primer pattern real es `VitralMultiSelect` (`multi-select`), acompañado por la capa foundation de UI, el core i18n, su puente opcional y el CSS precompilado; el showcase documenta el pattern con ficha, playground y snippets.
 - **Aliases del workspace:** `@vitral/patterns` (y sus entry points `@vitral/patterns/foundation`, `@vitral/patterns/i18n` y `@vitral/patterns/ngx-translate`) y `@vitral/fixtures` resuelven al código fuente dentro del repo, por eso `showcase` y Storybook compilan sin instalar nada desde npm.
 - **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; el workflow de CI (`.github/workflows/ci.yml`) los automatiza en pull requests y push a `main` junto con build, Storybook, verificación y empaquetado, sin secretos ni publicación.
 - **Estilos:** Tailwind 3.4 consume en `showcase` y Storybook el mismo archivo de tokens (`projects/patterns/styles/tokens.css`) y el preset compartido (`projects/patterns/tailwind.preset.js`) que la librería; el consumidor externo recibe CSS precompilado en `@vitral/patterns/styles.css`.
@@ -96,10 +96,10 @@ flowchart TB
 
 | Pieza | Ruta | Rol | Estado |
 | --- | --- | --- | --- |
-| `@vitral/patterns` | `projects/patterns/` | Librería publicable | Bootstrap + foundation + i18n; lista para recibir patterns |
+| `@vitral/patterns` | `projects/patterns/` | Librería publicable | `VitralMultiSelect` + foundation + i18n; primer pattern público |
 | `@vitral/fixtures` | `libs/fixtures/` | Datos y escenarios compartidos | Escenarios demo y factories deterministas; paquete privado de uso interno |
 | `showcase` | `projects/showcase/` | App Angular de documentación y preview | Sitio bilingüe con shell, guía, catálogo, laboratorio y playground |
-| Storybook | `.storybook/` + stories | Laboratorio interno de foundation, i18n y escenarios | Operativo con historias tipadas, axe y Playwright |
+| Storybook | `.storybook/` + stories | Laboratorio interno de patterns, foundation, i18n y escenarios | Operativo con `Patterns/MultiSelect`, historias tipadas, axe y Playwright |
 | Release | `.changeset/`, `.github/workflows/`, `scripts/` | Versionado, CI, empaquetado y publicación manual protegida | Pipeline listo; publicación deshabilitada |
 | OpenSpec | `openspec/` | Contexto, specs y changes | Inicializado; bootstrap archivado |
 
@@ -176,8 +176,8 @@ El segundo comando descarga el Chromium que usa `yarn test:storybook`; alcanza c
 | --- | --- |
 | `/` | Inicio con accesos a guía, catálogo y laboratorio |
 | `/guia` | Guía de consumo: instalación, `styles.css`, i18n, testing y puente `ngx-translate` |
-| `/patterns` | Catálogo alimentado por el registro `VITRAL_PATTERN_DOCS` (estado vacío accesible hasta extraer patterns) |
-| `/patterns/:id` | Ficha con descripción, playground conectado a fixtures y snippets; id inexistente muestra 404 |
+| `/patterns` | Catálogo alimentado por el registro `VITRAL_PATTERN_DOCS`; la app registra `multiSelectPatternDoc` y mantiene estado vacío accesible si el registro no tiene documentos |
+| `/patterns/:id` | Ficha con descripción, playground conectado a fixtures y snippets; `/patterns/multi-select` muestra el primer pattern; id inexistente muestra 404 |
 | `/laboratorio` | Demo de plataforma con `demoScenarios` de `@vitral/fixtures` y foundation |
 | `**` | Página 404 accesible con enlaces al inicio y al catálogo |
 
@@ -187,7 +187,7 @@ La guía completa del showcase vive en [`projects/showcase/README.md`](projects/
 
 Storybook 10.6 con `@storybook/angular` sobre Angular 20 y builder Webpack es el laboratorio interno de Vitral. Registra `@storybook/addon-docs`, `@storybook/addon-a11y` y `@storybook/addon-themes`; no usa el paquete legacy de essentials (eliminado en Storybook 10) ni la integración de Vitest (requiere Angular 21/Vite). La guía completa vive en [`.storybook/README.md`](.storybook/README.md), incluida la sección [Qué logramos con este laboratorio](.storybook/README.md#qué-logramos-con-este-laboratorio).
 
-Cuando se incorporen nuevos patterns, sus historias se podrán revisar y probar en este laboratorio y servirán como material de onboarding para nuevos integrantes. Cada pattern nuevo debe sumar sus propias historias siguiendo las convenciones de la guía; el catálogo y las pruebas automáticas ya están preparados para recibirlas.
+Las historias del primer pattern (`Patterns/MultiSelect`) ya se revisan y prueban en este laboratorio y sirven como referencia de onboarding. Cada pattern nuevo debe sumar sus propias historias junto a su componente siguiendo las convenciones de la guía; el catálogo y las pruebas automáticas ya están preparados para recibirlas.
 
 ### Ejecución y Playwright
 
@@ -209,9 +209,9 @@ yarn test:storybook   # build + servidor local + test-runner headless en todas l
 
 ### Convenciones de historias
 
-- Usar CSF tipado con `Meta`/`StoryObj` y exports explícitos; las historias viven en `projects/patterns/**/*.stories.ts`, quedan excluidas de `dist/patterns` y no agregan dependencias a `projects/patterns/package.json`.
-- Los textos salen de `@vitral/patterns/i18n` y reaccionan al locale activo; los componentes, de `@vitral/patterns/foundation`; los escenarios demo, de `demoScenarios` en `@vitral/fixtures` resueltos por id.
-- No se permiten marcadores temporales (`PATTERNS_PLACEHOLDER`, `FIXTURES_PLACEHOLDER`), copias locales de datos ni llamadas de red (`fetch`, `HttpClient`, URLs externas).
+- Usar CSF tipado con `Meta`/`StoryObj` y exports explícitos; las historias viven junto a su componente o en `projects/patterns/src/stories/` (`projects/patterns/**/*.stories.ts`), quedan excluidas de `dist/patterns` y no agregan dependencias a `projects/patterns/package.json`.
+- Los textos salen de `@vitral/patterns/i18n` y reaccionan al locale activo; los componentes, de `@vitral/patterns` o `@vitral/patterns/foundation`; los escenarios, de `demoScenarios` o `multiSelectScenarios` en `@vitral/fixtures` resueltos por id.
+- No se permiten marcadores temporales, copias locales de datos ni llamadas de red (`fetch`, `HttpClient`, URLs externas).
 - Las interacciones usan `play` y utilidades de `storybook/test` (`expect`, `userEvent`, `fn`); ver `Platform/Foundation/Button › Interactive`. La historia `Platform/Lab/Theme › Theme Smoke` compara `getComputedStyle` antes y después de `.dark`.
 - Criterios de accesibilidad: iconos decorativos con `aria-hidden` cuando acompañan texto; iconos o botones solo-icono con nombre accesible (`[label]` en `VitralIcon`). El fallo de axe o de una aserción se depura desde el panel correspondiente o con el enlace que imprime el runner.
 
@@ -263,11 +263,16 @@ yarn add @vitral/patterns
 ```
 
 ```ts
+import {
+  VitralMultiSelect,
+  type VitralMultiSelectItem,
+  type VitralMultiSelectValue,
+} from '@vitral/patterns';
 import { VitralButton, VitralIcon } from '@vitral/patterns/foundation';
 import { VitralI18nService, provideVitralI18n } from '@vitral/patterns/i18n';
 ```
 
-El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/forms`) porque son `peerDependencies`, y debe aportar los peers de UI de foundation (`@angular/cdk`, `@ng-icons/core`, `@ng-icons/lucide` y `@spartan-ng/brain`); npm/Yarn instala como dependencias propias `tslib`, `clsx` y `tailwind-merge`. Quien use el puente debe aportar además `@ngx-translate/core` (`>=16 <18`); el core i18n y los patterns no lo requieren. Cuando entren los patterns reales, se exportarán desde `projects/patterns/src/public-api.ts`. Para los estilos, el consumidor importa `@vitral/patterns/styles.css` una sola vez; no necesita Tailwind como dependencia de runtime ni agregar la librería a su `content`. Hasta que existan patterns reales y se confirme el scope, este flujo es el plan de publicación, no un paquete ya disponible.
+El consumidor ya aporta Angular (`@angular/core`, `@angular/common` y `@angular/forms`) porque son `peerDependencies`, y debe aportar los peers de UI de foundation (`@angular/cdk`, `@ng-icons/core`, `@ng-icons/lucide` y `@spartan-ng/brain`); npm/Yarn instala como dependencias propias `tslib`, `clsx` y `tailwind-merge`. Quien use el puente debe aportar además `@ngx-translate/core` (`>=16 <18`); el core i18n y los patterns no lo requieren. El primer pattern exportado es `VitralMultiSelect` desde `projects/patterns/src/public-api.ts`; su ficha bilingüe está en `/patterns/multi-select` del showcase. Para los estilos, el consumidor importa `@vitral/patterns/styles.css` una sola vez; no necesita Tailwind como dependencia de runtime ni agregar la librería a su `content`. La publicación en npm sigue pendiente de confirmar el scope y completar los gates de [`RELEASING.md`](RELEASING.md).
 
 ## Foundation (capa técnica de UI)
 
@@ -354,6 +359,57 @@ Importar `styles.css` una sola vez antes de los estilos propios que necesiten so
 
 La guía detallada de foundation y del resto de `@vitral/patterns` está en `projects/patterns/README.md`.
 
+## Patterns (`@vitral/patterns`)
+
+### `VitralMultiSelect` (`multi-select`)
+
+`VitralMultiSelect` es un componente standalone (`OnPush`, `ControlValueAccessor`) para selección múltiple con búsqueda, chips, contador y Reactive Forms. La guía completa de API, i18n y estilos está en [`projects/patterns/README.md`](projects/patterns/README.md); la ficha interactiva vive en `/patterns/multi-select` del showcase.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+
+import {
+  VitralMultiSelect,
+  type VitralMultiSelectItem,
+  type VitralMultiSelectValue,
+} from '@vitral/patterns';
+
+@Component({
+  selector: 'app-ports',
+  imports: [ReactiveFormsModule, VitralMultiSelect],
+  template: `
+    <vitral-multi-select
+      [items]="ports()"
+      bindLabel="name"
+      bindValue="id"
+      ariaLabel="Puertos"
+      [formControl]="portsControl"
+    />
+  `,
+})
+export class PortsComponent {
+  readonly ports = signal<readonly VitralMultiSelectItem[]>([
+    { id: 'ar-bue', name: 'Buenos Aires' },
+    { id: 'cl-scl', name: 'Santiago' },
+  ]);
+  readonly portsControl = new FormControl<VitralMultiSelectValue[]>([], {
+    nonNullable: true,
+  });
+}
+```
+
+| Input/Output | Default | Rol |
+| --- | --- | --- |
+| `items` (requerido) | — | Lista de objetos; lee label y valor mediante `bindLabel`/`bindValue` |
+| `bindLabel` | `'name'` | Propiedad visible de cada ítem |
+| `bindValue` | `'id'` | Propiedad `string \| number` que se emite |
+| `placeholder` | `undefined` | Si está vacío usa `vitral.multiSelect.placeholder` |
+| `ariaLabel` | `undefined` | Contexto accesible del trigger; el nombre final incluye el texto visible |
+| `selectionChange` | — | Emite el arreglo de valores seleccionados |
+
+El pattern usa claves `vitral.multiSelect.*` (`placeholder`, `selectedCount`, `noItems`, `removeItem`, `listLabel`) y `vitral.common.search`, resueltas con `VitralI18nService` y reactivas al locale. Sus estilos son clases semánticas y tokens de foundation incluidos en `@vitral/patterns/styles.css`; los iconos salen de `VitralIcon`.
+
 ## Fixtures y escenarios (`@vitral/fixtures`)
 
 `@vitral/fixtures` es la fuente común de escenarios y datos fake que consumen `showcase`, Storybook y los tests. Es un paquete privado (`"private": true`): no se publica y no forma parte de `dist/patterns`. El código publicado de `projects/patterns` (excluyendo stories y specs) no debe importar `@vitral/fixtures` ni declararlo como dependencia; la única dirección permitida es `fixtures → tipos públicos de @vitral/patterns` con `import type`. La guía completa está en [`libs/fixtures/README.md`](libs/fixtures/README.md).
@@ -382,9 +438,9 @@ Los ids estándar son `basic`, `empty`, `loading`, `error` y `many-items` según
 
 ### Determinismo, inmutabilidad y datos sintéticos
 
-- `createDemoItems({ seed, count })` es una factory determinista con PRNG interno sembrado (mulberry32): la misma semilla y cantidad producen los mismos datos e ids únicos, otra semilla cambia el contenido manteniendo la estructura. Devuelve arreglos nuevos y mutables.
-- `demoScenarios` expone `basic` (6 ítems), `empty` (0), `loading` (0), `error` (0) y `many-items` (50) con payload `{ state, items }`; está congelada en profundidad para que mutaciones accidentales no contaminen lecturas posteriores.
-- Sin clientes de API, capas de datos remotas, librerías externas de datos, red, aleatoriedad no sembrada ni fecha actual. Todos los datos son sintéticos y genéricos, sin PII ni nombres de clientes.
+- `createDemoItems({ seed, count })` y `createMultiSelectItems({ seed, count })` son factories deterministas con PRNG interno sembrado (mulberry32) sobre un catálogo portuario sintético compartido: la misma semilla y cantidad producen los mismos datos e ids únicos, otra semilla cambia el contenido manteniendo la estructura. Devuelven arreglos nuevos y mutables.
+- `demoScenarios` expone `basic` (6 ítems), `empty` (0), `loading` (0), `error` (0) y `many-items` (50) con payload `{ state, items }`; `multiSelectScenarios` expone `basic` (6), `empty` (0), `many-items` (50) y `preselected` (6 con los dos primeros ids seleccionados) con payload `{ items, selectedValues }`. Ambas colecciones están congeladas en profundidad para que mutaciones accidentales no contaminen lecturas posteriores.
+- Sin clientes de API, capas de datos remotas, librerías externas de datos, red, aleatoriedad no sembrada ni fecha actual. Los datos son sintéticos e ilustrativos (catálogo portuario de ejemplo, categorías y estados), sin PII ni nombres de clientes reales.
 
 ### Cómo agregar escenarios de un pattern nuevo
 
