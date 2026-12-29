@@ -1,6 +1,6 @@
 {
   "name": "@vitral/patterns",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Paleta de patterns reutilizables, accesibles y con soporte i18n para Angular, de la marca Vitral.",
   "license": "MIT",
   "publishConfig": {
