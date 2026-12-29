@@ -1,13 +1,13 @@
-# Spec Delta
+# platform/release Specification
 
 ## Purpose
 
-Definir el pipeline de release de Vitral: versionado con Changesets de `@vitral/patterns`, verificación y empaquetado del artefacto, CI sin secretos, pull request de versiones, publicación manual protegida y documentación de gates legales y rollback.
+Definir el pipeline de release de Vitral: versionado con Changesets de `@vitral/patterns`, publicación directa del artefacto compilado con `npm publish`, verificación y empaquetado del paquete, CI sin secretos, pull request de versiones, publicación manual protegida y documentación de gates legales y rollback.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Versionado con Changesets del paquete publicable
-El repositorio SHALL versionar y generar el changelog de `@vitral/patterns` con Changesets, declarando solo ese paquete publicable; `@vitral/fixtures` y showcase MUST quedar fuera de versionado y publicación, y la publicación MUST resolver `dist/patterns` mediante `publishConfig.directory`.
+El repositorio SHALL versionar y generar el changelog de `@vitral/patterns` con Changesets, declarando solo ese paquete publicable y dejando a `@vitral/fixtures` y showcase fuera de versionado y publicación.
 
 #### Scenario: Versión y changelog del paquete
 - **WHEN** se aplica un changeset con `changeset version`
@@ -15,11 +15,26 @@ El repositorio SHALL versionar y generar el changelog de `@vitral/patterns` con 
 
 #### Scenario: Descubrimiento del paquete publicable
 - **WHEN** se inspeccionan el workspace de Yarn y `.changeset/config.json`
-- **THEN** solo `projects/patterns` figura como paquete publicable, con `publishConfig.directory` apuntando a `dist/patterns`, acceso público y el resto de los proyectos fuera del workspace de release
+- **THEN** solo `projects/patterns` figura como paquete publicable, con acceso público y el resto de los proyectos fuera del workspace de release
 
 #### Scenario: Versión embebida en el build
 - **WHEN** se ejecuta el build de `patterns` después de versionar
 - **THEN** la versión de `dist/patterns/package.json` coincide con la versión de `projects/patterns/package.json`
+
+### Requirement: Publicación del artefacto compilado desde dist/patterns
+La publicación SHALL ejecutarse con `npm publish` sobre `dist/patterns` con `--access public` e `--ignore-scripts`, MUST NOT usar `changeset publish` con Yarn ni publicar el código fuente, y tras un publish exitoso SHALL crear un tag anotado `@vitral/patterns@<versión>`.
+
+#### Scenario: Publicación directa del artefacto
+- **WHEN** se publica una versión verificada de `@vitral/patterns`
+- **THEN** npm publica el contenido de `dist/patterns` con acceso público y sin scripts de ciclo de vida, y no el código fuente
+
+#### Scenario: Tag tras publicación exitosa
+- **WHEN** `npm publish` termina con éxito
+- **THEN** se crea localmente el tag anotado `@vitral/patterns@<versión>` en el commit actual
+
+#### Scenario: Fallo sin tag
+- **WHEN** `npm publish` termina con error
+- **THEN** el proceso termina con código distinto de cero y no se crea el tag de la versión
 
 ### Requirement: Verificación del manifiesto y exports del paquete
 El script `yarn release:verify` SHALL inspeccionar `dist/patterns` y fallar con código distinto de cero si falta `package.json`, README, LICENSE, THIRD_PARTY_NOTICES o `styles.css`, si faltan las exportaciones `.`, `./i18n`, `./ngx-translate`, `./foundation` o `./styles.css`, o si el manifiesto declara devDependencies, `@vitral/fixtures` o peers internos.
@@ -66,7 +81,7 @@ El workflow de versiones SHALL ejecutarse en push a `main` y abrir o actualizar 
 - **THEN** el workflow abre o actualiza el pull request de versiones y no publica paquetes
 
 #### Scenario: Sin changesets pendientes
-- **WHEN** no hay cambiosets pendientes en `main`
+- **WHEN** no hay changesets pendientes en `main`
 - **THEN** el workflow de versiones no crea un pull request y no publica nada
 
 #### Scenario: Revisión del workflow
@@ -74,7 +89,7 @@ El workflow de versiones SHALL ejecutarse en push a `main` y abrir o actualizar 
 - **THEN** solo ejecuta la acción de versionado con `version-script`, sin `publish-script`, sin `changeset publish` y sin secretos npm
 
 ### Requirement: Publicación manual bloqueada por defecto
-El único camino de publicación SHALL ser un workflow manual con input explícito, branch `main`, environment protegido y variable de repositorio habilitada; `yarn release:publish` MUST rechazar la ejecución sin aprobación explícita, token y verificación previa del paquete. Este change MUST NOT ejecutar ninguna publicación real ni contener credenciales.
+El único camino de publicación SHALL ser un workflow manual con input explícito, branch `main`, environment protegido y variable de repositorio habilitada; `yarn release:publish` MUST rechazar la ejecución sin aprobación explícita, token y verificación previa del paquete, y el workflow SHALL empujar el tag de versión tras publicar.
 
 #### Scenario: Ejecución manual por defecto
 - **WHEN** se dispara el workflow de release con el modo por defecto
@@ -83,6 +98,10 @@ El único camino de publicación SHALL ser un workflow manual con input explíci
 #### Scenario: Publicación sin aprobaciones
 - **WHEN** se invoca `yarn release:publish` sin `VITRAL_RELEASE_APPROVED=true`, sin token o sin paquete verificado
 - **THEN** el comando falla antes de contactar al registro y explica el requisito faltante
+
+#### Scenario: Publicación aprobada con tag
+- **WHEN** el job de publicación se aprueba en el environment `npm-release` y el paquete se publica correctamente
+- **THEN** el workflow empuja a `origin` el tag anotado `@vitral/patterns@<versión>` usando autenticación npm de `setup-node` con `NODE_AUTH_TOKEN`
 
 #### Scenario: Sin publicación real ni secretos
 - **WHEN** se revisan el repositorio, los scripts y los workflows después de implementar

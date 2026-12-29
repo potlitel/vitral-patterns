@@ -6,7 +6,8 @@ Guía operativa del versionado, verificación, empaquetado y publicación de la 
 
 - **No se publicó nada en npm todavía** y el repositorio no contiene tokens ni credenciales.
 - El único paquete versionable y publicable es `@vitral/patterns` (`projects/patterns`). `@vitral/fixtures` y `showcase` quedan fuera del workspace de release y no se publican.
-- La publicación resuelve `dist/patterns` mediante `publishConfig.directory`; el código fuente y los archivos internos no viajan al registro.
+- La publicación se ejecuta con `npm publish` sobre `dist/patterns` desde `scripts/publish-package.mjs`; el código fuente y los archivos internos no viajan al registro.
+- No se usa `changeset publish` con Yarn: Changesets 3.2 no soporta `publishConfig.directory` con Yarn 4 y Yarn 4 no lee el `.npmrc` que genera `actions/setup-node`. Changesets queda solo para versionar y generar el changelog; la autenticación npm la aporta `actions/setup-node` mediante `NODE_AUTH_TOKEN`.
 - `yarn release:check`, `yarn release:verify` y `yarn release:pack` son operaciones locales y **no publican**.
 - El workflow manual `Release` corre en modo `verify` por defecto y solo alcanza el job de publicación con `mode=publish`, rama `main`, variable `VITRAL_NPM_PUBLISH_ENABLED=true` y aprobación del environment `npm-release`.
 - El environment `npm-release`, la variable y el secret de npm **no se crean desde el repositorio**; se configuran en GitHub recién cuando se aprueben los gates.
@@ -68,13 +69,15 @@ cd dist/release && sha256sum -c *.sha256
 
 `yarn release:check` encadena `yarn lint`, `yarn test`, `yarn build`, `yarn test:storybook`, `yarn release:verify` y `yarn release:pack`; se puede ejecutar en local sin publicar.
 
-La guarda de publicación también puede verificarse en negativo: `yarn release:publish` falla antes de cualquier operación de red si falta `VITRAL_RELEASE_APPROVED=true`, si no hay token en `NODE_AUTH_TOKEN`/`NPM_TOKEN` o si la verificación previa del paquete falla. El token nunca se imprime.
+La guarda de publicación también puede verificarse en negativo: `yarn release:publish` falla antes de cualquier operación de red si falta `VITRAL_RELEASE_APPROVED=true`, si no hay token en `NODE_AUTH_TOKEN`/`NPM_TOKEN` o si la verificación previa del paquete falla. El token nunca se imprime ni se pasa como argumento de línea de comandos.
+
+Si la verificación es correcta, el script ejecuta `npm publish ./dist/patterns --access public --ignore-scripts` y, solo si el publish termina bien, crea el tag anotado `@vitral/patterns@<versión>` en el commit actual. Si el tag ya existe localmente no lo recrea; si su creación falla después de publicar, el script termina con error indicando que no se reintente `npm publish` para esa versión. La autenticación efectiva contra npm la resuelve npm a partir de `.npmrc`: en CI `actions/setup-node` escribe ese archivo con `NODE_AUTH_TOKEN`; en local hay que tener `npm login` o un `.npmrc` configurado, además del token exportado que exige la guarda.
 
 ## Integración continua y workflows
 
 - **CI (`.github/workflows/ci.yml`):** se ejecuta en `pull_request` y `push` a `main` con `permissions: contents: read`, concurrencia y lockfile congelado. Usa Node 22 con Corepack, instala Chromium para Karma y Playwright, ejecuta `yarn lint`, `yarn test`, `yarn build`, `yarn test:storybook`, `yarn release:verify` y `yarn release:pack`, y publica artifacts del tarball con checksum, `dist/showcase` y `storybook-static`. No usa secretos npm ni publica.
 - **Versiones (`.github/workflows/version.yml`):** corre en `push` a `main`, con permisos `contents: write` y `pull-requests: write`, e invoca `changesets/action@v2` solo con `version-script: yarn release:version`; no tiene `publish-script` ni `changeset publish` ni token npm.
-- **Release (`.github/workflows/release.yml`):** solo se dispara con `workflow_dispatch` y el input `mode` (`verify` por defecto o `publish`). El job `verify` corre siempre sin secretos, ejecuta los gates y sube `vitral-patterns-dist` (`dist/patterns`), tarball y checksum, `dist/showcase` y `storybook-static`. El job `publish` depende de `verify`, descarga `dist/patterns`, configura identidad git para tags y ejecuta `yarn release:publish` con `VITRAL_RELEASE_APPROVED=true` y `NODE_AUTH_TOKEN` tomado del secret del environment; solo corre con `mode=publish`, rama `main`, variable `VITRAL_NPM_PUBLISH_ENABLED=true` y aprobación del environment `npm-release`.
+- **Release (`.github/workflows/release.yml`):** solo se dispara con `workflow_dispatch` y el input `mode` (`verify` por defecto o `publish`). El job `verify` corre siempre sin secretos, ejecuta los gates y sube `vitral-patterns-dist` (`dist/patterns`), tarball y checksum, `dist/showcase` y `storybook-static`. El job `publish` depende de `verify`, descarga `dist/patterns`, configura identidad git para tags y ejecuta `node scripts/publish-package.mjs` con `VITRAL_RELEASE_APPROVED=true` y `NODE_AUTH_TOKEN` tomado del secret del environment; el script publica con `npm publish` y crea el tag anotado, y un paso posterior empuja `refs/tags/@vitral/patterns@<versión>` a `origin`. No usa `changeset publish` ni autenticación de Yarn. Solo corre con `mode=publish`, rama `main`, variable `VITRAL_NPM_PUBLISH_ENABLED=true` y aprobación del environment `npm-release`.
 
 ## Habilitación de la publicación manual
 
@@ -86,7 +89,7 @@ Realizar una sola vez, después de aprobar todos los gates legales y técnicos:
 4. Verificar que el CI de `main` esté verde y que el PR de versiones esté fusionado.
 5. Ejecutar el workflow `Release` en `main` con `mode=verify`, revisar los artifacts (en especial `vitral-patterns-release` y `vitral-patterns-dist`).
 6. Ejecutar el workflow `Release` en `main` con `mode=publish`; el job queda esperando la aprobación de los required reviewers del environment `npm-release`.
-7. Aprobar el environment. El job descarga el artifact de `dist/patterns`, ejecuta la verificación previa y llama a `changeset publish`, que publica desde `dist/patterns` y crea los tags de versión.
+7. Aprobar el environment. El job descarga el artifact de `dist/patterns`, ejecuta la verificación previa, publica `dist/patterns` con `npm publish --access public --ignore-scripts`, crea el tag anotado `@vitral/patterns@<versión>` y lo empuja a `origin`.
 
 El pipeline no tiene triggers automáticos de publicación: un merge o un push a `main` nunca alcanzan el job `publish`.
 

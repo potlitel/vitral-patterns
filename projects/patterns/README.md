@@ -270,9 +270,4 @@ Incluye las specs del core i18n, las del puente y el chequeo de fronteras que fa
 
 ## Publishing
 
-Cuando el scope `@vitral` y la licencia estén confirmados:
-
-```bash
-cd dist/patterns
-npm publish --access public
-```
+Cuando el scope `@vitral` y la licencia estén confirmados, el paquete se publica desde el artefacto compilado `dist/patterns` con `npm publish --access public`. En el repositorio, el camino protegido es el workflow manual de release documentado en `RELEASING.md`, que verifica el paquete antes de publicar y crea el tag de versión.

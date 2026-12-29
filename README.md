@@ -91,7 +91,7 @@ flowchart TB
 - **Calidad:** ESLint revisa TypeScript y plantillas e impone la frontera de foundation y ngx-translate; Karma/Jasmine corren specs en Chrome headless; TypeScript estricto impide compilar errores de tipos. `yarn test` incluye además el chequeo de fronteras de i18n en Node. Se ejecutan con `yarn lint` y `yarn test`; el workflow de CI (`.github/workflows/ci.yml`) los automatiza en pull requests y push a `main` junto con build, Storybook, verificación y empaquetado, sin secretos ni publicación.
 - **Estilos:** Tailwind 3.4 consume en `showcase` y Storybook el mismo archivo de tokens (`projects/patterns/styles/tokens.css`) y el preset compartido (`projects/patterns/tailwind.preset.js`) que la librería; el consumidor externo recibe CSS precompilado en `@vitral/patterns/styles.css`.
 - **Gobierno:** OpenSpec guarda el contexto y las reglas en `openspec/config.yaml`, el contrato vigente en `openspec/specs/` y los changes cerrados en `openspec/changes/archive/`. Se valida con `openspec validate --specs`.
-- **Builds:** cada proyecto tiene su target; `yarn build:patterns` usa `ng-packagr` y genera Angular Package Format más `styles.css` en `dist/patterns`. `dist/showcase` y `storybook-static` son sitios estáticos listos para hospedar.
+- **Builds:** cada proyecto tiene su target; `yarn build:patterns` usa `ng-packagr` y genera Angular Package Format más `styles.css` en `dist/patterns`. `dist/showcase/browser` y `storybook-static` son sitios estáticos listos para hospedar.
 - **Distribución:** `dist/patterns` es el único paquete pensado para publicarse en npm. El consumidor lo instala y lo importa; no instala `showcase` ni Storybook. El versionado con Changesets, el CI, el PR de versiones y la publicación manual protegida están documentados en [`RELEASING.md`](RELEASING.md); la publicación está deshabilitada por defecto y todavía no se publicó nada.
 
 | Pieza | Ruta | Rol | Estado |
@@ -126,7 +126,7 @@ patterns-workspace/
     build-patterns-styles.js  # Genera dist/patterns/styles.css tras ng build patterns
     verify-package.mjs  # Verifica manifiesto, exports, archivos y tarball real
     pack-package.mjs    # Genera tarball y checksum en dist/release sin publicar
-    publish-package.mjs # Publicación con guarda de aprobación, token y verificación previa
+    publish-package.mjs # Publica dist/patterns con npm y crea el tag, con guarda previa
   .changeset/          # Configuración de Changesets para @vitral/patterns
   .github/workflows/   # CI, PR de versiones y release manual protegido
   .storybook/          # Configuración de Storybook para Angular
@@ -166,7 +166,7 @@ El segundo comando descarga el Chromium que usa `yarn test:storybook`; alcanza c
 | `yarn release:verify` | Verifica manifiesto, exports, archivos y tarball real de `dist/patterns` sin publicar |
 | `yarn release:pack` | Genera `.tgz` y checksum SHA-256 en `dist/release/` sin publicar |
 | `yarn release:check` | Ejecuta lint, tests, build, Storybook, verificación y empaquetado en local sin publicar |
-| `yarn release:publish` | Publicación con guarda de aprobación, token y verificación previa; se usa solo desde el workflow manual |
+| `yarn release:publish` | Publica `dist/patterns` con `npm publish` y crea el tag de versión, con guarda de aprobación, token y verificación previa; se usa solo desde el workflow manual |
 
 ## Showcase (sitio de documentación)
 
@@ -249,9 +249,9 @@ Antes de publicar hay que completar los gates de [`RELEASING.md`](RELEASING.md):
 
 ### 3. Publicar en npm (manual y protegido)
 
-La publicación solo se realiza mediante el workflow manual `.github/workflows/release.yml`, documentado en [`RELEASING.md`](RELEASING.md): el PR de versiones debe estar fusionado en `main`, el environment `npm-release` debe tener required reviewers y el secret `NPM_TOKEN`, la variable `VITRAL_NPM_PUBLISH_ENABLED` debe estar en `true` y el workflow se dispara con `mode=publish` desde `main`. El job `verify` ejecuta primero los gates (lint, tests, build, Storybook, verificación y empaquetado); recién después el job `publish` pide aprobación del environment, descarga `dist/patterns` y ejecuta `yarn release:publish`, que vuelve a verificar el paquete y exige `VITRAL_RELEASE_APPROVED=true` y token antes de llamar a `changeset publish`. No hay triggers automáticos de publicación ni credenciales en el repositorio.
+La publicación solo se realiza mediante el workflow manual `.github/workflows/release.yml`, documentado en [`RELEASING.md`](RELEASING.md): el PR de versiones debe estar fusionado en `main`, el environment `npm-release` debe tener required reviewers y el secret `NPM_TOKEN`, la variable `VITRAL_NPM_PUBLISH_ENABLED` debe estar en `true` y el workflow se dispara con `mode=publish` desde `main`. El job `verify` ejecuta primero los gates (lint, tests, build, Storybook, verificación y empaquetado); recién después el job `publish` pide aprobación del environment, descarga `dist/patterns` y ejecuta `node scripts/publish-package.mjs`, que vuelve a verificar el paquete, exige `VITRAL_RELEASE_APPROVED=true` y token, publica `dist/patterns` con `npm publish --access public --ignore-scripts`, crea el tag anotado `@vitral/patterns@<versión>` y deja que el workflow lo empuje a `origin`. No hay triggers automáticos de publicación ni credenciales en el repositorio.
 
-`dist/patterns` es el paquete completo que viaja al registro y se resuelve mediante `publishConfig.directory`; `projects/patterns` es la fuente que lo genera. No se publica `showcase`, ni `fixtures`, ni `node_modules`. Por defecto el workflow de release corre en modo `verify` y el job de publicación no se ejecuta; hasta que se habiliten los gates, la publicación permanece deshabilitada.
+`dist/patterns` es el paquete completo que viaja al registro y `projects/patterns` es la fuente que lo genera. No se publica `showcase`, ni `fixtures`, ni `node_modules`. Por defecto el workflow de release corre en modo `verify` y el job de publicación no se ejecuta; hasta que se habiliten los gates, la publicación permanece deshabilitada.
 
 ### 4. Instalar y consumir
 

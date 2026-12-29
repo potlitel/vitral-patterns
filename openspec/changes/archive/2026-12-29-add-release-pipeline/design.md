@@ -26,7 +26,7 @@ Restricciones: no se publica nada en este change; el backoffice es solo lectura;
 
 ## Decisions
 
-### 1. Changesets con workspace mínimo de Yarn y publicación desde `dist/patterns`
+### 1. Changesets con workspace mínimo de Yarn y publicación con npm desde `dist/patterns`
 
 Changesets descubre paquetes mediante el workspace del gestor (`workspaces` en `package.json`). Como `@vitral/patterns` vive en `projects/patterns` y el paquete raíz es privado, se agrega en la raíz:
 
@@ -39,11 +39,11 @@ Changesets descubre paquetes mediante el workspace del gestor (`workspaces` en `
 
 Solo `projects/patterns` entra al workspace de release. `libs/fixtures` queda fuera y marcado privado por su propio change; `projects/showcase` no tiene `package.json` y queda fuera. El paquete raíz sigue privado y Changesets no lo versiona.
 
-En `projects/patterns/package.json` se declara `publishConfig.directory: "../../dist/patterns"`, `license: "MIT"` (provisional) y metadatos de descripción. Changesets soporta `publishConfig.directory` y normaliza la publicación para publicar el directorio compilado, de modo que el tarball sale de `dist/patterns` con FESM2022, `.d.ts`, CSS y assets, y no del código fuente. El build de `ng-packagr` lee la versión ya actualizada por `changeset version` y la escribe en `dist/patterns/package.json`; la verificación compara ambas versiones.
+En `projects/patterns/package.json` se declara `publishConfig.access: "public"`, `license: "MIT"` (provisional) y metadatos de descripción. Changesets se usa solo para versionar y generar el changelog; no se usa `changeset publish` porque Changesets 3.2 no soporta `publishConfig.directory` con Yarn 4 y Yarn 4 no lee el `.npmrc` que genera `actions/setup-node`. La publicación se hace con `npm publish ./dist/patterns --access public --ignore-scripts` desde un script propio, de modo que el tarball sale de `dist/patterns` con FESM2022, `.d.ts`, CSS y assets, y no del código fuente. El build de `ng-packagr` lee la versión ya actualizada por `changeset version` y la escribe en `dist/patterns/package.json`; la verificación compara ambas versiones.
 
 `.changeset/config.json` usa `baseBranch: "main"`, `access: "public"`, `changelog: "@changesets/cli/changelog"`, `commit: false`, `fixed: []`, `linked: []` y `privatePackages: { version: false, tag: false }`. Los cambios que no requieren release usan `yarn changeset --empty`.
 
-Alternativa descartada: un script propio de bump/CHANGELOG. Changesets ya resuelve PR de versiones, changelog, tags y publicación desde un directorio distinto; mantenerlo reduce código propio sensible. Si la integración de `publishConfig.directory` fallara con la versión instalada, se validará con `yarn changeset status` y `yarn release:pack` antes de habilitar publicación.
+Alternativa descartada: un script propio de bump/CHANGELOG. Changesets sigue resolviendo PR de versiones y changelog; se descartó usar su comando publish solo por la incompatibilidad comprobada con Yarn y `publishConfig.directory`. La integración se validó con `yarn changeset status`, `yarn release:verify` y `yarn release:pack`; la publicación directa con npm se verificó con dobles locales de `npm` y `git` sin tocar el registro.
 
 ### 2. Verificación del paquete con script Node sin dependencias extra
 
@@ -70,14 +70,14 @@ Si hay errores, imprime la lista y devuelve código 1; si todo está bien, impri
 
 1. rechaza si `VITRAL_RELEASE_APPROVED !== 'true'` o si no hay `NPM_TOKEN`/`NODE_AUTH_TOKEN` no vacío;
 2. ejecuta la verificación del paquete (`verifyPackage`) y aborta si falla;
-3. invoca `changeset publish` (que publica desde `dist/patterns` por `publishConfig.directory`) y propaga el código de salida.
+3. ejecuta `npm publish ./dist/patterns --access public --ignore-scripts` con salida heredada y propaga el código de salida; solo si termina bien crea el tag anotado `@vitral/patterns@<versión>` en el commit actual, falla con aviso explícito si el tag no se puede crear después de publicar, y no recrea un tag local existente.
 
-La guarda no reemplaza la aprobación legal (no puede comprobar el scope ni la licencia), pero evita disparos accidentales o incompletos. `NPM_TOKEN` nunca se imprime ni se guarda en el repo.
+La guarda no reemplaza la aprobación legal (no puede comprobar el scope ni la licencia), pero evita disparos accidentales o incompletos. `NPM_TOKEN` nunca se imprime ni se guarda en el repo. En CI, `actions/setup-node` con `registry-url` escribe el `.npmrc` que npm lee con `NODE_AUTH_TOKEN`; la publicación no depende de la autenticación de Yarn.
 
 `.github/workflows/release.yml` se dispara solo con `workflow_dispatch`:
 
 - input `mode` con opciones `verify` (por defecto) y `publish`. El job `verify` corre siempre: checkout, Node 22/Corepack, instalación inmutable, navegador para Karma/Playwright, lint, tests, build, `test:storybook`, `release:verify`, `release:pack` y sube artifacts `vitral-patterns-dist` (`dist/patterns`), tarball+checksum (`dist/release`), `dist/showcase` y `storybook-static`. No usa secretos npm.
-- job `publish`: depende de `verify` y solo corre si `inputs.mode == 'publish'`, la rama es `main`, la variable de repositorio `VITRAL_NPM_PUBLISH_ENABLED == 'true'` y la verificación fue exitosa. Tiene `environment: npm-release` (con required reviewers configurados en GitHub) y `permissions: { contents: write }` para tags. Descarga el artifact `vitral-patterns-dist` en `dist/patterns`, hace checkout con historial (`fetch-depth: 0`), configura identidad git para tags, y ejecuta `yarn release:publish` con `VITRAL_RELEASE_APPROVED: 'true'` y `NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}` encapsulado en el environment. El environment y la variable no se crean en este change; por defecto el job no corre.
+- job `publish`: depende de `verify` y solo corre si `inputs.mode == 'publish'`, la rama es `main`, la variable de repositorio `VITRAL_NPM_PUBLISH_ENABLED == 'true'` y la verificación fue exitosa. Tiene `environment: npm-release` (con required reviewers configurados en GitHub) y `permissions: { contents: write }` para tags. Descarga el artifact `vitral-patterns-dist` en `dist/patterns`, hace checkout con historial (`fetch-depth: 0`), configura identidad git para tags y ejecuta `node scripts/publish-package.mjs` con `VITRAL_RELEASE_APPROVED: 'true'` y `NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}` encapsulado en el environment; no instala dependencias ni usa Corepack/Yarn. Después del publish, un paso empuja a `origin` el tag anotado `@vitral/patterns@<versión>`. El environment y la variable no se crean en este change; por defecto el job no corre.
 
 El doble control (input explícito + variable de repo + environment con aprobación humana + guarda en script) hace que un merge normal o un push nunca publiquen. La documentación explica que primero se debe confirmar el scope/licencia/legal y luego configurar environment, variable y secreto.
 
@@ -115,7 +115,7 @@ El README enlaza `RELEASING.md` y actualiza la sección de publicación existent
 ## Risks / Trade-offs
 
 - [Agregar `workspaces` cambia la resolución de Yarn] → Solo se incluye `projects/patterns`; el lockfile se actualiza y CI usa `--immutable`; `ng build` sigue usando aliases de TypeScript. Se verifica `yarn install` y todos los builds/tests.
-- [Changesets `publishConfig.directory` con Yarn 4/ng-packagr] → Se valida en implementación con `changeset status`, `release:pack` e inspección del manifiesto de `dist/patterns`; si hubiera incompatibilidad, se ajusta el script de publicación manteniendo el mismo requisito de publicar `dist/patterns`.
+- [Incompatibilidad de `changeset publish` con Yarn 4 y `publishConfig.directory`] → Se comprobó en Changesets 3.2 que el tool Yarn rechaza `publishConfig.directory` y que Yarn 4 no lee el `.npmrc` de `setup-node`; se reemplazó por `npm publish` directo sobre `dist/patterns` con autenticación `NODE_AUTH_TOKEN` y tag anotado propio, manteniendo Changesets solo para versionado y changelog.
 - [Workflows no ejecutables localmente] → Se validan sintaxis YAML y lógica de condiciones; los scripts Node se prueban localmente con casos válidos e inválidos. La primera ejecución real de CI ocurrirá cuando el repo tenga remoto en GitHub, antes de habilitar publish.
 - [Publicación accidental] → Sin trigger automático, con environment protegido, variable de repo en false, input explícito, guarda en script y ausencia de secretos en el repo; se documenta el proceso de habilitación.
 - [Paquete publicado incompleto o con archivos internos] → `release:verify` revisa manifiesto, exports, archivos y tarball real; CI falla antes de permitir release.

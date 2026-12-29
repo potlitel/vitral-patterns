@@ -132,12 +132,6 @@ jobs:
           node-version: '22'
           registry-url: https://registry.npmjs.org
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Install dependencies
-        run: yarn install --immutable
-
       - name: Download package dist
         uses: actions/download-artifact@v8
         with:
@@ -153,4 +147,9 @@ jobs:
         env:
           VITRAL_RELEASE_APPROVED: 'true'
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: yarn release:publish
+        run: node scripts/publish-package.mjs
+
+      - name: Push release tag
+        run: |
+          TAG=$(node -e "const p = require('./dist/patterns/package.json'); console.log(p.name + '@' + p.version)")
+          git push origin "refs/tags/${TAG}"
